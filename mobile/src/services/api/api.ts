@@ -4,7 +4,7 @@ import { auth } from '../../config/firebase';
 
 // Dirección del backend: se define en mobile/.env (EXPO_PUBLIC_API_URL, ver .env.example).
 // Usa la IP de tu computador en la red local, no "localhost" (el celular no la ve).
-const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://notiu-xwxh.onrender.com/api').replace(/\/$/, '');
 
 if (!API_BASE_URL) {
   console.warn(

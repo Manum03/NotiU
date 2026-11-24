@@ -5,15 +5,13 @@ import type { Auth, Persistence } from 'firebase/auth';
 
 // Configuración de la app web registrada en Firebase
 // (Consola de Firebase > Configuración del proyecto > Tus apps > App web).
-// Los valores se leen de mobile/.env (ver .env.example). No son secretos,
-// pero se dejan fuera de git para que cada quien use su proyecto.
 const firebaseConfig = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || 'AIzaSyDwz2F4foTX3K3VCB_v9mPpVBfUmGnHDbE',
+  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || 'notiu-6ce2e.firebaseapp.com',
+  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || 'notiu-6ce2e',
+  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || 'notiu-6ce2e.firebasestorage.app',
+  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '959854299397',
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '1:959854299397:web:2ca9a93e37466ed17b4f6c',
 };
 
 if (!firebaseConfig.apiKey) {
