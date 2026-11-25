@@ -1,7 +1,12 @@
+
 import { randomUUID } from "node:crypto";
+import { db } from "../config/firebase";
+
 import {
   CreateSubjectDto,
   CreateSubjectResponseDto,
+  DeleteSubjectResponseDto,
+  GradesSummaryDto,
   ListSubjectsFilters,
   ListSubjectsResponseDto,
   SubjectDetailDto,
@@ -11,25 +16,54 @@ import {
   UpdateSubjectDto,
   UpdateSubjectResponseDto,
 } from "../models/subject.dto";
-import { ScheduleBlock, Subject, WEEK_DAYS } from "../models/subject.model";
+
+import {
+  ScheduleBlock,
+  Subject,
+  WEEK_DAYS,
+} from "../models/subject.model";
+
 import { HttpError } from "../utils/http-error";
+import { chunk, toDateOrNow } from "../utils/firestore";
+import { fold, normalize } from "../utils/text";
+import { gradeService } from "./grade.service";
+import { noteService } from "./note.service";
 
-// ---- Almacenamiento en memoria (no hay base de datos) ----
-// Los datos se pierden al reiniciar el servidor
-const subjects: Subject[] = [];
+// Materias en Firestore: `users/{uid}/subjects/{subjectId}` (el id sigue siendo un UUID).
+export const subjectsCol = (userId: string) =>
+  db.collection("users").doc(userId).collection("subjects");
 
-const DEFAULT_COLOR = "#3B82F6";
+const fromDoc = (userId: string, id: string, d: FirebaseFirestore.DocumentData): Subject => ({
+  id,
+  userId,
+  name: String(d.name ?? ""),
+  code: String(d.code ?? ""),
+  credits: Number(d.credits ?? 0),
+  semester: Number(d.semester ?? 1),
+  teacher: String(d.teacher ?? ""),
+  color: String(d.color ?? DEFAULT_COLOR),
+  status: d.status ?? "cursando",
+  priority: d.priority ?? "sin_fecha",
+  description: String(d.description ?? ""),
+  dueDate: d.dueDate ?? null,
+  dueTime: d.dueTime ?? null,
+  activityType: d.activityType ?? null,
+  reminder: d.reminder ?? { enabled: false },
+  notes: String(d.notes ?? ""),
+  progress: Number(d.progress ?? 0),
+  schedule: Array.isArray(d.schedule) ? d.schedule : [],
+  createdAt: toDateOrNow(d.createdAt),
+});
 
-// Para comparar sin importar mayúsculas ni espacios en los bordes
-const normalize = (text: string): string => text.trim().toLowerCase();
+// El userId va en la ruta del documento, no dentro de él
+const toDoc = ({ id: _id, userId: _userId, ...rest }: Subject) => rest;
 
-// Para buscar: además quita los acentos ("Cálculo" -> "calculo")
-const fold = (text: string): string =>
-  text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
+const loadOwnedSubjects = async (userId: string): Promise<Subject[]> => {
+  const snap = await subjectsCol(userId).get();
+  return snap.docs.map((doc) => fromDoc(userId, doc.id, doc.data()));
+};
+
+const DEFAULT_COLOR = "#800427";
 
 // Copia del horario ordenada por día (Lunes a Domingo) y luego por hora de inicio
 const sortSchedule = (blocks: ScheduleBlock[]): ScheduleBlock[] =>
@@ -41,144 +75,320 @@ const sortSchedule = (blocks: ScheduleBlock[]): ScheduleBlock[] =>
         a.startTime.localeCompare(b.startTime),
     );
 
-const toSubjectResponse = ({ userId, createdAt, schedule, ...rest }: Subject): SubjectResponseDto => ({
+const toSubjectResponse = (
+  { userId, createdAt, schedule, reminder, ...rest }: Subject,
+): SubjectResponseDto => ({
   ...rest,
-  schedule: schedule.map((block) => ({ ...block })), // copia: nadie modifica lo guardado
+  schedule: schedule.map((block) => ({ ...block })),
+  reminder: { ...reminder },
 });
 
-const toSubjectListItem = (s: Subject): SubjectListItemDto => ({
+const toSubjectListItem = (s: Subject, summary: GradesSummaryDto): SubjectListItemDto => ({
   id: s.id,
   name: s.name,
   code: s.code,
   credits: s.credits,
   semester: s.semester,
   status: s.status,
+  priority: s.priority,
   teacher: s.teacher,
   color: s.color,
-  // TODO: calcular con las notas cuando exista el módulo de calificaciones
-  currentAverage: 0,
+
+  // Promedio ponderado de las notas registradas (0 si la materia aún no tiene notas)
+  currentAverage: summary.weightedAverage,
+  progress: s.progress,
+  dueDate: s.dueDate,
+  dueTime: s.dueTime,
+  activityType: s.activityType,
+  reminder: s.reminder,
 });
 
-const toSubjectDetail = (s: Subject): SubjectDetailDto => {
+const toSubjectDetail = (s: Subject, gradesSummary: GradesSummaryDto): SubjectDetailDto => {
   const schedule = sortSchedule(s.schedule);
+
   return {
     ...toSubjectResponse(s),
     schedule,
-    // La sala de la materia se deriva del primer bloque que tenga una
     room: schedule.find((block) => block.room)?.room ?? "",
-    // TODO: calcular con las notas cuando exista el módulo de calificaciones
-    gradesSummary: { count: 0, totalWeight: 0, weightedAverage: 0 },
+    gradesSummary, // { count, totalWeight, weightedAverage }
   };
 };
 
-/**
- * Busca una materia por ID Y por dueño a la vez. Es la defensa contra IDOR:
- * si la materia no existe o es de otro usuario, el resultado es el MISMO 404,
- * para que nadie pueda descubrir qué IDs existen.
- * La reutilizan todos los endpoints que reciben :subjectId.
- */
-const getOwnedSubject = (userId: number, subjectId: string): Subject => {
-  const subject = subjects.find((s) => s.id === subjectId && s.userId === userId);
-  if (!subject) throw new HttpError(404, "Materia no encontrada");
-  return subject;
+// 404 si la materia no existe o no es del usuario (está en SU subcolección)
+const getOwnedSubject = async (
+  userId: string,
+  subjectId: string,
+): Promise<Subject> => {
+  const snap = await subjectsCol(userId).doc(subjectId).get();
+
+  if (!snap.exists) {
+    throw new HttpError(404, "Materia no encontrada");
+  }
+
+  return fromDoc(userId, snap.id, snap.data() ?? {});
 };
 
 export const subjectService = {
   getOwnedSubject,
 
-  createSubject(userId: number, dto: CreateSubjectDto): CreateSubjectResponseDto {
-    // Solo se comparan las materias de ESTE usuario y de ESTE semestre
-    const sameSemester = subjects.filter((s) => s.userId === userId && s.semester === dto.semester);
+  // Materias del usuario, para uso de otros services y controllers.
+  // No se envía tal cual al cliente: incluye el userId interno
+  getOwnedSubjects: loadOwnedSubjects,
 
-    if (sameSemester.some((s) => normalize(s.code) === normalize(dto.code))) {
+  // Cuántas materias tiene el usuario (estadísticas del perfil)
+  async countSubjects(userId: string): Promise<number> {
+    const snap = await subjectsCol(userId).count().get();
+    return snap.data().count;
+  },
+
+  async createSubject(userId: string, dto: CreateSubjectDto): Promise<CreateSubjectResponseDto> {
+    // Solo se comparan las materias de ESTE usuario y de ESTE semestre
+    const sameSemester = (await loadOwnedSubjects(userId)).filter((s) => s.semester === dto.semester);
+
+    if (
+      sameSemester.some(
+        (s) => normalize(s.code) === normalize(dto.code),
+      )
+    ) {
       throw new HttpError(409, "Código de materia duplicado");
     }
-    if (sameSemester.some((s) => normalize(s.name) === normalize(dto.name))) {
+
+    if (
+      sameSemester.some(
+        (s) => normalize(s.name) === normalize(dto.name),
+      )
+    ) {
       throw new HttpError(409, "Nombre de materia duplicado");
     }
 
     const subject: Subject = {
       id: randomUUID(),
-      userId, // viene del token, nunca del body
+      userId,
+
       name: dto.name,
       code: dto.code,
       credits: dto.credits,
       semester: dto.semester,
       teacher: dto.teacher ?? "",
       color: dto.color ?? DEFAULT_COLOR,
-      status: "cursando", // toda materia nueva se está cursando
+
+      status: dto.status ?? "cursando",
+      priority: dto.priority ?? "sin_fecha",
+
+      description: dto.description ?? "",
+      dueDate: dto.dueDate ?? null,
+      dueTime: dto.dueTime ?? null,
+      activityType: dto.activityType ?? null,
+
+      reminder: dto.reminder
+        ? { ...dto.reminder }
+        : { enabled: false },
+
+      notes: dto.notes ?? "",
+      progress: dto.progress ?? 0,
+
       schedule: dto.schedule ?? [],
       createdAt: new Date(),
     };
-    subjects.push(subject);
 
-    return { message: "Materia creada", subject: toSubjectResponse(subject) };
+    await subjectsCol(userId).doc(subject.id).set(toDoc(subject));
+
+    return {
+      message: "Materia creada",
+      subject: toSubjectResponse(subject),
+    };
   },
 
-  listSubjects(userId: number, filters: ListSubjectsFilters): ListSubjectsResponseDto {
-    const term = filters.search ? fold(filters.search) : undefined;
+  async listSubjects(
+    userId: string,
+    filters: ListSubjectsFilters,
+  ): Promise<ListSubjectsResponseDto> {
+    const term = filters.search
+      ? fold(filters.search)
+      : undefined;
 
-    const data = subjects
-      .filter((s) => s.userId === userId) // PRIMERO: solo las materias del usuario
-      .filter((s) => filters.semester === undefined || s.semester === filters.semester)
-      .filter((s) => filters.status === undefined || s.status === filters.status)
-      .filter((s) => term === undefined || fold(s.name).includes(term) || fold(s.code).includes(term))
-      // filter() devuelve un arreglo nuevo, así que ordenar no altera el original
-      .sort((a, b) => a.semester - b.semester || a.name.localeCompare(b.name, "es"))
-      .map(toSubjectListItem);
+    // Una sola lectura de notas para calcular el promedio de todas las materias
+    const [owned, summaries] = await Promise.all([
+      loadOwnedSubjects(userId),
+      gradeService.getSummariesByUser(userId),
+    ]);
 
-    return { data, total: data.length };
+    const data = owned
+      .filter(
+        (s) =>
+          filters.semester === undefined ||
+          s.semester === filters.semester,
+      )
+      .filter(
+        (s) =>
+          filters.status === undefined ||
+          s.status === filters.status,
+      )
+      .filter(
+        (s) =>
+          filters.priority === undefined ||
+          s.priority === filters.priority,
+      )
+      .filter(
+        (s) =>
+          term === undefined ||
+          fold(s.name).includes(term) ||
+          fold(s.code).includes(term),
+      )
+      .sort(
+        (a, b) =>
+          a.semester - b.semester ||
+          a.name.localeCompare(b.name, "es"),
+      )
+      .map((s) => toSubjectListItem(s, summaries.get(s.id) ?? gradeService.emptySummary()));
+
+    return {
+      data,
+      total: data.length,
+    };
   },
 
-  getSubject(userId: number, subjectId: string): SubjectDetailDto {
-    return toSubjectDetail(getOwnedSubject(userId, subjectId));
+  async getSubject(
+    userId: string,
+    subjectId: string,
+  ): Promise<SubjectDetailDto> {
+    const subject = await getOwnedSubject(userId, subjectId);
+    return toSubjectDetail(subject, await gradeService.getSummary(userId, subject.id));
   },
 
-  updateSubject(userId: number, subjectId: string, dto: UpdateSubjectDto): UpdateSubjectResponseDto {
-    const subject = getOwnedSubject(userId, subjectId); // 404 si no existe o no es suya
+  async updateSubject(
+    userId: string,
+    subjectId: string,
+    dto: UpdateSubjectDto,
+  ): Promise<UpdateSubjectResponseDto> {
+    const owned = await loadOwnedSubjects(userId);
+    const subject = owned.find((s) => s.id === subjectId);
+    if (!subject) throw new HttpError(404, "Materia no encontrada");
 
-    // Valores finales: lo enviado o, si no se envió, lo que la materia ya tenía
     const finalName = dto.name ?? subject.name;
     const finalCode = dto.code ?? subject.code;
     const finalSemester = dto.semester ?? subject.semester;
 
-    // Duplicados: se compara con las OTRAS materias del usuario (se excluye la propia),
-    // en el semestre final. Así se detecta el choque al cambiar code, name o semester
-    const others = subjects.filter(
-      (s) => s.userId === userId && s.id !== subject.id && s.semester === finalSemester,
+    const others = owned.filter(
+      (s) =>
+        s.id !== subject.id &&
+        s.semester === finalSemester,
     );
-    if (others.some((s) => normalize(s.code) === normalize(finalCode))) {
+
+    if (
+      others.some(
+        (s) => normalize(s.code) === normalize(finalCode),
+      )
+    ) {
       throw new HttpError(409, "Código de materia duplicado");
     }
-    if (others.some((s) => normalize(s.name) === normalize(finalName))) {
+
+    if (
+      others.some(
+        (s) => normalize(s.name) === normalize(finalName),
+      )
+    ) {
       throw new HttpError(409, "Nombre de materia duplicado");
     }
 
-    // Todas las reglas pasaron: recién ahora se modifica (todo o nada)
     if (dto.name !== undefined) subject.name = dto.name;
     if (dto.code !== undefined) subject.code = dto.code;
     if (dto.credits !== undefined) subject.credits = dto.credits;
     if (dto.semester !== undefined) subject.semester = dto.semester;
     if (dto.teacher !== undefined) subject.teacher = dto.teacher;
     if (dto.color !== undefined) subject.color = dto.color;
-    if (dto.schedule !== undefined) subject.schedule = dto.schedule; // reemplaza todo el horario
 
-    return { message: "Materia actualizada", subject: toSubjectResponse(subject) };
+    if (dto.schedule !== undefined) {
+      subject.schedule = dto.schedule;
+    }
+
+    if (dto.status !== undefined) subject.status = dto.status;
+    if (dto.priority !== undefined) subject.priority = dto.priority;
+
+    if (dto.description !== undefined) {
+      subject.description = dto.description;
+    }
+
+    if (dto.dueDate !== undefined) {
+      subject.dueDate = dto.dueDate;
+    }
+
+    if (dto.dueTime !== undefined) {
+      subject.dueTime = dto.dueTime;
+    }
+
+    if (dto.activityType !== undefined) {
+      subject.activityType = dto.activityType;
+    }
+
+    if (dto.reminder !== undefined) {
+      subject.reminder = { ...dto.reminder };
+    }
+
+    if (dto.notes !== undefined) {
+      subject.notes = dto.notes;
+    }
+
+    if (dto.progress !== undefined) {
+      subject.progress = dto.progress;
+    }
+
+    await subjectsCol(userId).doc(subject.id).set(toDoc(subject));
+
+    return {
+      message: "Materia actualizada",
+      subject: toSubjectResponse(subject),
+    };
   },
 
-  getSchedule(userId: number, subjectId: string): SubjectScheduleDto {
-    const subject = getOwnedSubject(userId, subjectId); // 404 si no existe o no es suya
+  async getSchedule(
+    userId: string,
+    subjectId: string,
+  ): Promise<SubjectScheduleDto> {
+    const subject = await getOwnedSubject(userId, subjectId);
 
     return {
       subjectId: subject.id,
       subjectName: subject.name,
-      // Ordenado por día y hora; room siempre presente ("" si el bloque no tiene sala)
-      sessions: sortSchedule(subject.schedule).map((block) => ({
-        day: block.day,
-        startTime: block.startTime,
-        endTime: block.endTime,
-        room: block.room ?? "",
-      })),
+      sessions: sortSchedule(subject.schedule).map(
+        (block) => ({
+          day: block.day,
+          startTime: block.startTime,
+          endTime: block.endTime,
+          room: block.room ?? "",
+        }),
+      ),
+    };
+  },
+
+  // Borrado físico y en cascada: elimina las notas de la materia y luego la materia.
+  // Es irreversible. Los apuntes que la referencien no se borran: quedan con subjectId = null
+  async deleteSubject(userId: string, subjectId: string): Promise<DeleteSubjectResponseDto> {
+    const subject = await getOwnedSubject(userId, subjectId); // 404 si no existe o no es suya
+
+    const [gradeRefs, noteRefs] = await Promise.all([
+      gradeService.refsBySubject(userId, subject.id),
+      noteService.refsBySubject(userId, subject.id),
+    ]);
+
+    // Todo en batch (máx. 500 operaciones cada uno). La materia se borra en el último
+    // batch: si algo falla antes, la materia sigue ahí y se puede volver a intentar
+    const ops: ((batch: FirebaseFirestore.WriteBatch) => void)[] = [
+      ...gradeRefs.map((ref) => (batch: FirebaseFirestore.WriteBatch) => void batch.delete(ref)),
+      ...noteRefs.map((ref) => (batch: FirebaseFirestore.WriteBatch) => void batch.update(ref, { subjectId: null })),
+      (batch: FirebaseFirestore.WriteBatch) => void batch.delete(subjectsCol(userId).doc(subject.id)),
+    ];
+    for (const group of chunk(ops, 500)) {
+      const batch = db.batch();
+      group.forEach((op) => op(batch));
+      await batch.commit();
+    }
+    const deletedGrades = gradeRefs.length;
+
+    return {
+      message: "Materia y registros asociados eliminados",
+      deletedId: subject.id,
+      deletedGrades,
     };
   },
 };
