@@ -25,7 +25,7 @@
   \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
     \vspace{4pt}
     {\Large\bfseries\textcolor{white}{NOTIU --- Términos y Condiciones de Uso (Versión Preliminar)}}\\[2pt]
-    {\footnotesize\textcolor{white}{Versión 0.6.1 \textbar\ Vigencia: Noviembre de 2026 \textbar\ Proyecto Académico --- Construcción de Software}}
+    {\footnotesize\textcolor{white}{Versión 0.7.0 \textbar\ Vigencia: 25 de noviembre de 2026 \textbar\ Proyecto Académico --- Construcción de Software}}
     \vspace{4pt}
   }%
 }
@@ -38,35 +38,35 @@ El presente documento establece las condiciones básicas de uso de \textbf{NotiU
 \begin{enumerate}[leftmargin=1.4em, itemsep=3.5pt, topsep=2pt, parsep=0pt, label=\textbf{\textcolor{notiuCrimson}{\arabic*.}}]
 
   \item \textbf{Naturaleza Académica y Objeto del Servicio.}
-  NotiU es un prototipo con fines formativos de la asignatura \emph{Construcción de Software}. Centraliza las tareas de Moodle y Google Classroom, envía recordatorios antes de cada entrega y apoya el seguimiento de materias, apuntes y calificaciones.
+  NotiU es un prototipo con fines formativos de la asignatura \emph{Construcción de Software}. Centraliza las tareas de Moodle y Google Classroom, envía recordatorios antes de cada entrega y apoya el seguimiento de materias, horarios, apuntes, conexiones entre compañeros, grupos de estudio y proyección de calificaciones.
 
   \item \textbf{Registro de Cuenta y Uso Aceptable.}
-  El registro se hace con correo y contraseña (mínimo 8 caracteres) o con una cuenta de Google, mediante \textbf{Firebase Authentication}; NotiU nunca recibe ni guarda la contraseña. El usuario es responsable de resguardar sus credenciales, comprometiéndose a emplear la plataforma únicamente con fines personales, educativos y lícitos, absteniéndose de vulnerar cuentas de terceros, alterar la API o automatizar peticiones abusivas.
+  El registro se realiza con correo y contraseña (mínimo 8 caracteres) o con una cuenta de Google mediante \textbf{Firebase Authentication}; NotiU nunca recibe ni almacena la contraseña en su servidor. El usuario es responsable de resguardar sus credenciales y se compromete a emplear la plataforma únicamente con fines personales, educativos y lícitos, absteniéndose de vulnerar cuentas de terceros, alterar la API o automatizar peticiones abusivas.
 
-  \item \textbf{Fase de Prototipo y Almacenamiento.}
-  En su versión actual (\texttt{v0.6.1}) la información se guarda en \textbf{Cloud Firestore} (Firebase, servicio de Google). Al ser un prototipo, el servicio se ofrece ``tal cual'' (\emph{as is}), sin garantías de disponibilidad continua ni de respaldo permanente de la información.
+  \item \textbf{Fase de Prototipo e Infraestructura en la Nube.}
+  En su versión actual (\texttt{v0.7.0}), la información se almacena en \textbf{Cloud Firestore} (proyecto Firebase \texttt{notiu-6ce2e} de Google) y la API REST opera desplegada en la nube sobre \textbf{Render} (\texttt{notiu-xwxh.onrender.com}). Al tratarse de un prototipo académico, el servicio se ofrece ``tal cual'' (\emph{as is}), sin garantías de disponibilidad continua ni de respaldo permanente de la información.
 
   \item \textbf{Tratamiento de Datos Personales (Ley 1581 de 2012).}
-  Con su registro, el usuario autoriza de forma previa, expresa e informada el tratamiento de sus datos conforme a la \textbf{Ley 1581 de 2012} (Colombia), solo para fines académicos y de funcionamiento del servicio. NotiU trata: nombre y correo; perfil universitario; materias, calificaciones, apuntes y tareas; preferencias de alertas; y el identificador del celular para enviar notificaciones. La autenticación y el almacenamiento usan \textbf{Firebase (Google)}.
+  Con su registro, el usuario autoriza de forma previa, expresa e informada el tratamiento de sus datos conforme a la \textbf{Ley 1581 de 2012} (Colombia), únicamente para fines académicos y de funcionamiento del servicio. NotiU trata: nombre y correo; perfil universitario; materias, calificaciones, apuntes, tareas, conexiones y grupos de estudio; preferencias de alertas; y el token del dispositivo móvil para notificaciones \emph{push} (Expo).
   \begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=1pt, label=--]
-    \item \textbf{Moodle:} se guarda el enlace privado del calendario (iCal), \textbf{cifrado}; nunca se pide la contraseña institucional.
-    \item \textbf{Google Classroom:} acceso de \textbf{solo lectura} a cursos y tareas propias. El token de acceso se guarda \textbf{cifrado} y no se usa para otro fin; el uso de esta información cumple la Política de Datos de Usuario de los Servicios de API de Google, incluidos sus requisitos de Uso Limitado.
-    \item Los datos no se venden ni se ceden a terceros. El usuario puede \textbf{desconectar} Moodle o Classroom en cualquier momento (se borran las tareas importadas), revocar el acceso desde su cuenta de Google, ocultar su perfil a otros estudiantes y ejercer sus derechos de conocer, actualizar, rectificar y \textbf{suprimir} sus datos o revocar la autorización a través del repositorio oficial.
+    \item \textbf{Moodle:} se almacena el enlace privado de exportación del calendario (iCal) \textbf{cifrado con AES-256-GCM}; nunca se solicita la contraseña institucional del estudiante.
+    \item \textbf{Google Classroom:} acceso OAuth de \textbf{solo lectura} a cursos y tareas propias (\texttt{courses.readonly} y \texttt{coursework.\allowbreak me.readonly}). El token de actualización se guarda \textbf{cifrado con AES-256-GCM} y su tratamiento cumple la Política de Datos de Usuario de los Servicios de API de Google, incluidos sus requisitos de \emph{Uso Limitado}.
+    \item Los datos no se venden ni se ceden a terceros. El usuario puede \textbf{desconectar} Moodle o Classroom en cualquier momento (eliminándose las tareas importadas), revocar el acceso desde su cuenta de Google, ocultar su perfil a otros estudiantes (\texttt{showProfileToPeers}) y ejercer sus derechos de conocer, actualizar, rectificar y \textbf{suprimir} sus datos a través del repositorio oficial.
   \end{itemize}
 
   \item \textbf{Alcance Informativo e Integraciones Externas.}
-  Los promedios, la nota necesaria para aprobar, los recordatorios y las tareas importadas de plataformas externas son herramientas de apoyo con carácter orientativo: no sustituyen las calificaciones, fechas límite ni comunicaciones oficiales de cada institución, y pueden tardar en reflejar los cambios hechos en la plataforma original.
+  Los promedios ponderados, la nota necesaria para aprobar, los recordatorios y las tareas importadas de plataformas externas son herramientas de apoyo con carácter orientativo: no sustituyen las calificaciones, fechas límite ni comunicaciones oficiales de cada institución, y su sincronización periódica puede tardar en reflejar cambios recientes de la plataforma de origen.
 
   \item \textbf{Propiedad Intelectual.}
   El código fuente, la arquitectura del sistema, la interfaz de usuario, la denominación \textbf{NotiU} y el isotipo del zorro con punta de estilógrafo son titularidad de su equipo desarrollador (\emph{Alejandro Rodríguez, Alejandro Martínez, David Muñoz, Yorman Sanabria y Jireth Suárez}), sin perjuicio de las bibliotecas y herramientas de código abierto empleadas bajo sus respectivas licencias.
 
   \item \textbf{Modificaciones y Contacto.}
-  Estos términos preliminares podrán ajustarse conforme el proyecto incorpore nuevas integraciones y el despliegue móvil en producción. Cualquier consulta, reporte técnico o solicitud relacionada con el proyecto puede canalizarse a través del repositorio oficial: \url{https://github.com/Manum03/NotiU}.
+  Estos términos preliminares podrán ajustarse conforme el proyecto incorpore nuevas integraciones y evolucione su despliegue móvil. Cualquier consulta, reporte técnico o solicitud relacionada con el proyecto puede canalizarse a través del repositorio oficial: \url{https://github.com/Manum03/NotiU}.
 
 \end{enumerate}
 
 \vfill
 \noindent\textcolor{notiuCrimson}{\rule{\textwidth}{0.6pt}}\\[2pt]
-{\scriptsize\textcolor{gray}{NotiU (\texttt{v0.6.1}) --- Curso de Construcción de Software, Docente: Diego Andrés Baquero Tibocha. Documento preliminar de una (1) página para validación funcional y académica.}}
+{\scriptsize\textcolor{gray}{NotiU (\texttt{v0.7.0}) --- Curso de Construcción de Software, Docente: Diego Andrés Baquero Tibocha. Documento preliminar de una (1) página para validación funcional y académica.}}
 
 \end{document}
