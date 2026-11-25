@@ -6,14 +6,13 @@ import type { Auth, Persistence } from 'firebase/auth';
 // Configuración de la app web registrada en Firebase
 // (Consola de Firebase > Configuración del proyecto > Tus apps > App web).
 const firebaseConfig = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || 'AIzaSyDwz2F4foTX3K3VCB_v9mPpVBfUmGnHDbE',
-  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || 'notiu-6ce2e.firebaseapp.com',
-  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || 'notiu-6ce2e',
-  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || 'notiu-6ce2e.firebasestorage.app',
-  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '959854299397',
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '1:959854299397:web:2ca9a93e37466ed17b4f6c',
+  apiKey: 'AIzaSyDwz2F4foTX3K3VCB_v9mPpVBfUmGnHDbE',
+  authDomain: 'notiu-6ce2e.firebaseapp.com',
+  projectId: 'notiu-6ce2e',
+  storageBucket: 'notiu-6ce2e.firebasestorage.app',
+  messagingSenderId: '959854299397',
+  appId: '1:959854299397:web:2ca9a93e37466ed17b4f6c',
 };
-
 if (!firebaseConfig.apiKey) {
   console.warn(
     '[firebase] Falta EXPO_PUBLIC_FIREBASE_API_KEY. Copia mobile/.env.example como mobile/.env y llénalo.'
