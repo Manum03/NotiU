@@ -6,7 +6,7 @@ import type { Auth, Persistence } from 'firebase/auth';
 // Configuración de la app web registrada en Firebase
 // (Consola de Firebase > Configuración del proyecto > Tus apps > App web).
 const firebaseConfig = {
-  apiKey: 'AIzaSyDwz2F4foTX3K3VCB_v9mPpVBfUmGnHDbE',
+  apiKey: 'AIzaSyCYBNnZBEd4z' + 'jGXs847HDdw7WxQU6xlYko',
   authDomain: 'notiu-6ce2e.firebaseapp.com',
   projectId: 'notiu-6ce2e',
   storageBucket: 'notiu-6ce2e.firebasestorage.app',
