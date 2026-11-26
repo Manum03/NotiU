@@ -2530,16 +2530,15 @@ const saveCornellNotes = async () => {
             ) : (
               <View style={styles.cornellSavedList}>
                 {cornellSheets.map((sheet, index) => (
-                  <Pressable
+                  <View
                     key={sheet.id}
                     style={[
                       styles.cornellSavedCard,
                       activeCornellSheetId === sheet.id &&
                         styles.cornellSavedCardActive,
                     ]}
-                    onPress={() => openCornellSheet(sheet)}
                   >
-                    <View style={styles.cornellSavedInfo}>
+<Pressable style={styles.cornellSavedInfo} onPress={() => openCornellSheet(sheet)}>
                       <Text style={styles.cornellSavedNumber}>
                         HOJA {String(index + 1).padStart(2, '0')}
                       </Text>
@@ -2556,9 +2555,9 @@ const saveCornellNotes = async () => {
                           year: 'numeric',
                         })}
                       </Text>
-                    </View>
+                    </Pressable>
 
-                    <Pressable
+<Pressable
                       style={styles.cornellDeleteButton}
                       onPress={() => deleteCornellSheet(sheet)}
                       hitSlop={6}
@@ -2566,7 +2565,7 @@ const saveCornellNotes = async () => {
                     >
                       <Lucide name="x" size={17} color={COLORS.muted} />
                     </Pressable>
-                  </Pressable>
+                  </View>
                 ))}
               </View>
             )}
@@ -2602,81 +2601,7 @@ const saveCornellNotes = async () => {
             </Pressable>
           </View>
         )}
-          {route.params.methodId === 'cornell' && (
-          <View style={styles.cornellLibrary}>
-            <View style={styles.cornellLibraryHeader}>
-              <View>
-                <Text style={styles.cornellLibraryTitle}>MIS HOJAS</Text>
-                <Text style={styles.cornellLibrarySubtitle}>
-                  Tus apuntes guardados
-                </Text>
-              </View>
-
-              <Pressable
-                style={styles.cornellNewButton}
-                onPress={createNewCornellSheet}
-                disabled={!cornellLoaded}
-              >
-                <Lucide name="plus" size={15} color={COLORS.text} />
-                <Text style={styles.cornellNewButtonText}>NUEVA HOJA</Text>
-              </Pressable>
-            </View>
-
-            {cornellSheets.length === 0 ? (
-              <View style={styles.cornellEmptyLibrary}>
-                <Lucide name="notebook-pen" size={25} color={COLORS.soft} />
-                <Text style={styles.cornellEmptyText}>
-                  Todavía no tienes hojas guardadas.
-                </Text>
-                <Text style={styles.cornellEmptyHint}>
-                  Guarda tu primera hoja para encontrarla aquí.
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.cornellSavedList}>
-                {cornellSheets.map((sheet, index) => (
-                  <Pressable
-                    key={sheet.id}
-                    style={[
-                      styles.cornellSavedCard,
-                      activeCornellSheetId === sheet.id &&
-                        styles.cornellSavedCardActive,
-                    ]}
-                    onPress={() => openCornellSheet(sheet)}
-                  >
-                    <View style={styles.cornellSavedInfo}>
-                      <Text style={styles.cornellSavedNumber}>
-                        HOJA {String(index + 1).padStart(2, '0')}
-                      </Text>
-                      <Text
-                        style={styles.cornellSavedTopic}
-                        numberOfLines={1}
-                      >
-                        {sheet.topic.trim() || 'Hoja sin título'}
-                      </Text>
-                      <Text style={styles.cornellSavedDate}>
-                        {new Date(sheet.createdAt).toLocaleDateString('es-CO', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </Text>
-                    </View>
-
-                    <Pressable
-                      style={styles.cornellDeleteButton}
-                      onPress={() => deleteCornellSheet(sheet)}
-                      hitSlop={6}
-                      accessibilityLabel="Eliminar hoja"
-                    >
-                      <Lucide name="x" size={17} color={COLORS.muted} />
-                    </Pressable>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </View>
-        )}
+          
 
       </ScrollView>
 

@@ -1,4 +1,4 @@
-// Escucha la sesión de Firebase (onAuthStateChanged), `initializing` es true mientras Firebase recupera la sesión guardada al abrir la app
+// Escucha la sesión de Firebase (onAuthStateChanged), `initializing` es true mientras Firebase recupera la sesión guardada al abrir la app.
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 
