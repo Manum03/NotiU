@@ -32,7 +32,7 @@ export const urgencyColors = {
   media: "#EEE620", // vence en menos de 72 h
   baja: "#20EEDB", // falta más tiempo
   sinFecha: "#BF20EE",
-  vencida: "#D94A55", // ya pasó la fecha
+  vencida: "#D94A55", // ya paso la fecha
 };
 
 export const spacing = {

@@ -25,7 +25,7 @@ import { useGoogleLogin } from '../hooks/useGoogleLogin';
 
 type Props = {
   onLogin: () => void;
-  // "Continuar con Google" desde la bienvenida
+  // continuar con google desde la bienvenida
   onGoogleSuccess: () => void;
   onRegister: () => void;
 };
@@ -36,14 +36,14 @@ export default function WelcomeScreen({ onLogin, onRegister, onGoogleSuccess }: 
   const [modalTitle, setModalTitle] = useState('');
   const [modalMessage, setModalMessage] = useState('');
 
-  // Mostrar mensaje personalizado
+  // muestra el modal con un mensaje
   const showNotice = (title: string, message: string) => {
     setModalTitle(title);
     setModalMessage(message);
     setModalVisible(true);
   };
 
-  // Mensajes de redes sociales
+  // aviso para las redes que aun no estan listas
   const handleSocialLogin = (provider: string) => {
     showNotice(
       '¡Muy pronto!',
@@ -53,8 +53,7 @@ export default function WelcomeScreen({ onLogin, onRegister, onGoogleSuccess }: 
 
   return (
     <View style={styles.container}>
-
-      {/* RESPLANDOR CIRCULAR */}
+      {/* resplandor circular */}
       <View style={styles.glowContainer} pointerEvents="none">
         <Svg width={700} height={700} viewBox="0 0 700 700">
           <Defs>
@@ -80,17 +79,16 @@ export default function WelcomeScreen({ onLogin, onRegister, onGoogleSuccess }: 
         </Svg>
       </View>
 
-      {/* CONTENIDO PRINCIPAL */}
+      {/* contenido principal */}
       <View style={styles.content}>
-
-        {/* Logo */}
+        {/* logo */}
         <Image
           source={require('../../../assets/images/logonotiU.png')}
           style={styles.logo}
           resizeMode="contain"
         />
 
-        {/* Nombre NOTIU */}
+        {/* nombre */}
         <Text style={styles.appName}>
           Noti<Text style={styles.appNameU}>U</Text>
         </Text>
@@ -104,10 +102,9 @@ export default function WelcomeScreen({ onLogin, onRegister, onGoogleSuccess }: 
           objetivos siempre en mente.
         </Text>
 
-        {/* BOTONES */}
+        {/* botones */}
         <View style={styles.buttons}>
-
-          {/* Iniciar sesión */}
+          {/* iniciar sesion */}
           <Pressable
             style={styles.buttonWrapper}
             onPress={onLogin}
@@ -125,7 +122,7 @@ export default function WelcomeScreen({ onLogin, onRegister, onGoogleSuccess }: 
             </LinearGradient>
           </Pressable>
 
-          {/* Crear cuenta */}
+          {/* crear cuenta */}
           <Pressable
             style={styles.buttonWrapper}
             onPress={onRegister}
@@ -144,19 +141,17 @@ export default function WelcomeScreen({ onLogin, onRegister, onGoogleSuccess }: 
               </View>
             </LinearGradient>
           </Pressable>
-
         </View>
 
-        {/* SEPARADOR */}
+        {/* separador */}
         <View style={styles.separator}>
           <View style={styles.separatorLine} />
           <Text style={styles.orText}>o</Text>
           <View style={styles.separatorLine} />
         </View>
 
-        {/* ICONOS SOCIALES */}
+        {/* iconos sociales */}
         <View style={styles.socialContainer}>
-
           <Pressable
             style={[styles.socialButton, google.loading && { opacity: 0.6 }]}
             onPress={google.signIn}
@@ -183,11 +178,10 @@ export default function WelcomeScreen({ onLogin, onRegister, onGoogleSuccess }: 
           >
             <Lucide name="mail" size={25} color="#E9DDD3" />
           </Pressable>
-
         </View>
       </View>
 
-      {/* VENTANA EMERGENTE PERSONALIZADA */}
+      {/* modal personalizado */}
       <Modal
         visible={modalVisible}
         transparent={true}
@@ -196,7 +190,6 @@ export default function WelcomeScreen({ onLogin, onRegister, onGoogleSuccess }: 
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-
           <LinearGradient
             colors={['#AA0330', '#800427', '#260A13']}
             start={{ x: 0, y: 0 }}
@@ -204,9 +197,8 @@ export default function WelcomeScreen({ onLogin, onRegister, onGoogleSuccess }: 
             style={styles.modalBorder}
           >
             <View style={styles.modalCard}>
-
               <View style={styles.modalIconContainer}>
-                {/* Aquí irá la ilustración de NOTIU */}
+                {/* aqui va la ilustracion de notiu */}
                 <View style={styles.illustrationPlaceholder} />
               </View>
 
@@ -239,24 +231,21 @@ export default function WelcomeScreen({ onLogin, onRegister, onGoogleSuccess }: 
                   </Text>
                 </LinearGradient>
               </Pressable>
-
             </View>
           </LinearGradient>
         </View>
       </Modal>
-
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: '#10060A',
   },
 
-  // RESPLANDOR
+  // resplandor
   glowContainer: {
     position: 'absolute',
     bottom: -350,
@@ -266,7 +255,7 @@ const styles = StyleSheet.create({
     height: 700,
   },
 
-  // CONTENIDO
+  // contenido
   content: {
     flex: 1,
     alignItems: 'center',
@@ -300,7 +289,7 @@ const styles = StyleSheet.create({
   },
 
   description: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 14,
     color: '#E9DDD3',
     textAlign: 'center',
@@ -308,7 +297,7 @@ const styles = StyleSheet.create({
     marginBottom: 35,
   },
 
-  // BOTONES PRINCIPALES
+  // botones principales
   buttons: {
     width: '100%',
     gap: 15,
@@ -346,7 +335,7 @@ const styles = StyleSheet.create({
     color: '#E9DDD3',
   },
 
-  // SEPARADOR
+  // separador
   separator: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -364,12 +353,12 @@ const styles = StyleSheet.create({
   },
 
   orText: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     color: '#AA0330',
     fontSize: 16,
   },
 
-  // ICONOS SOCIALES
+  // iconos sociales
   socialContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -389,18 +378,20 @@ const styles = StyleSheet.create({
   },
 
   googleIcon: {
+    fontFamily: 'Roboto_400Regular',
     fontSize: 20,
     fontWeight: 'bold',
     color: '#E9DDD3',
   },
 
   facebookIcon: {
+    fontFamily: 'Roboto_400Regular',
     fontSize: 25,
     fontWeight: 'bold',
     color: '#E9DDD3',
   },
 
-  // VENTANA EMERGENTE
+  // modal
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.78)',
@@ -467,7 +458,7 @@ const styles = StyleSheet.create({
   },
 
   modalMessage: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 14,
     lineHeight: 24,
     color: '#C9B8B1',
@@ -492,5 +483,4 @@ const styles = StyleSheet.create({
     fontSize: 19,
     color: '#E9DDD3',
   },
-
 });

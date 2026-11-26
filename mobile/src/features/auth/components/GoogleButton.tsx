@@ -1,4 +1,4 @@
-// Botón "Continuar con Google" con el estilo de las pantallas de autenticación.
+// Boton "Continuar con Google" con el estilo de las pantallas de autenticacion
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
 import { useGoogleLogin } from '../hooks/useGoogleLogin';

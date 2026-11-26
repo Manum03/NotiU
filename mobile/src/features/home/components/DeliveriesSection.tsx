@@ -1,5 +1,4 @@
-// Entregas pendientes agrupadas por fecha (Hoy, Mañana, Esta semana, Más adelante,
-// Sin fecha), con el origen (Moodle/Classroom/NotiU), el curso y el color de urgencia.
+// entregas pendientes agrupadas por fecha (hoy, manana, esta semana, mas adelante, sin fecha), con el origen (moodle/classroom/notiu), el curso y el color de urgencia
 import { useMemo, useState } from 'react';
 import { Lucide } from '@react-native-vector-icons/lucide';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -19,13 +18,13 @@ type Props = {
   onOpenTask: (taskId: string) => void;
 };
 
-// Cuántas se muestran por grupo antes de "Ver más"
+// cuantas se muestran por grupo antes de "ver mas"
 const PREVIEW = 3;
 
 export default function DeliveriesSection({ tasks, onOpenTask }: Props) {
   const [expanded, setExpanded] = useState(false);
 
-  // Solo las pendientes (mismo criterio que GET /tasks?status=pendiente)
+  // solo las pendientes (mismo criterio que get /tasks?status=pendiente)
   const groups = useMemo(
     () => groupByDue(tasks.filter((task) => task.status === 'pendiente')),
     [tasks]
@@ -42,7 +41,7 @@ export default function DeliveriesSection({ tasks, onOpenTask }: Props) {
         </View>
       </View>
 
-      {/* Leyenda de colores de urgencia */}
+      {/* leyenda de colores de urgencia */}
       <View style={styles.legend}>
         {(['alta', 'media', 'baja', 'sinFecha'] as const).map((key) => (
           <View key={key} style={styles.legendItem}>
@@ -111,8 +110,9 @@ export default function DeliveriesSection({ tasks, onOpenTask }: Props) {
   );
 }
 
+// estilos
 const styles = StyleSheet.create({
-  // Mismo diseño que las tarjetas del Inicio (sectionCard)
+  // mismo diseno que las tarjetas del inicio (sectionCard)
   card: {
     backgroundColor: colors.surfaceDark,
     borderWidth: 1,

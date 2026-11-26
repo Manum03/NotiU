@@ -1,8 +1,10 @@
+
 import HeaderActions from '../../../components/HeaderActions';
 import BottomNavigation from '../components/BottomNavigation';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/AppNavigator';
-//pantalla inicial
+
+// pantalla inicial
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 // iconos
@@ -32,16 +34,14 @@ import { getSession } from '../../../services/storage/authStorage';
 import type { TaskSource } from '../../../models/task';
 import DeliveriesSection from '../components/DeliveriesSection';
 
-
 // estados de una actividad
 type TaskStatus = 'pendiente' | 'en_curso' | 'realizada';
 
-// tipos de actividaes
+// tipos de actividades
 type TaskType = 'tarea' | 'recordatorio' | 'nota';
 
 // prioridades
 type TaskPriority = 'baja' | 'media' | 'alta';
-
 
 type Task = {
   id: string;
@@ -56,7 +56,7 @@ type Task = {
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
-  // Campos que agrega el backend (tareas importadas de Moodle/Classroom)
+  // campos que agrega el backend (tareas importadas de moodle/classroom)
   source: TaskSource;
   courseName: string | null;
   url: string | null;
@@ -77,18 +77,7 @@ type UserInfo = {
   email?: string;
 };
 
-
-// nom meses y en el selector manual de fecha
-const MONTHS = [
-  'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
-  'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
-];
-
-// dias de la semana empz por lunes
-const WEEK_DAYS = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
-
-// paleta de colores
-// Estado de una plataforma conectada (GET /integrations)
+// estado de una plataforma conectada (get /integrations)
 type Integration = {
   provider: 'moodle' | 'classroom';
   connected: boolean;
@@ -99,6 +88,16 @@ type IntegrationsResponse = {
   data: Integration[];
 };
 
+// nombres de los meses para el selector manual de fecha
+const MONTHS = [
+  'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
+  'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE',
+];
+
+// dias de la semana empezando por lunes
+const WEEK_DAYS = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+
+// paleta de colores
 const COLORS = {
   background: '#10060A',
   card: '#260A13',
@@ -113,13 +112,12 @@ const COLORS = {
   white: '#FFFFFF',
 };
 
-
-// fecha a formato YYYY-MM-DD, se usa para comparar fechas con back
+// fecha a formato yyyy-mm-dd, se usa para comparar fechas con el back
 function formatDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-// fecha en formato YYYY-MM-DD a date
+// fecha en formato yyyy-mm-dd a date
 function parseDate(value: string): Date {
   const [year, month, day] = value.split('-').map(Number);
   return new Date(year, month - 1, day);
@@ -132,7 +130,7 @@ function addDays(date: Date, amount: number): Date {
   return result;
 }
 
-// pone el lunes de la semana para iniciar una fecha
+// devuelve el lunes de la semana de una fecha
 function getMonday(date: Date): Date {
   const result = new Date(date);
   const offset = (result.getDay() + 6) % 7;
@@ -148,7 +146,7 @@ function formatShortDate(date: Date): string {
   });
 }
 
-// saludo encabezado segun hora del dia
+// saludo del encabezado segun la hora del dia
 function getGreeting(): string {
   const hour = new Date().getHours();
 
@@ -170,10 +168,10 @@ function getMotivationalMessage(): string {
   return messages[Math.floor(Math.random() * messages.length)];
 }
 
-// obtiene nombre de usuario para mostrar en el encabezado
+// obtiene el nombre del usuario para el encabezado
 function getUserName(user: UserInfo | null): string {
-
   if (!user) return 'ESTUDIANTE';
+
   return (
     user.name ||
     user.firstName ||
@@ -183,13 +181,10 @@ function getUserName(user: UserInfo | null): string {
   ).toUpperCase();
 }
 
-
-
 type HomeScreenProps = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
 export default function HomeScreen({ navigation }: HomeScreenProps) {
-
-  // acti y datos de usuario
+  // actis y datos de usuario
   const [tasks, setTasks] = useState<Task[]>([]);
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [user, setUser] = useState<UserInfo | null>(null);
@@ -209,53 +204,51 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   // visibilidad del selector manual de fecha
   const [dateModalVisible, setDateModalVisible] = useState(false);
 
-  // controla el menu hambruguesa de meses
+  // controla el menu hamburguesa de meses
   // el calendario principal no usa ese menu hamburguesa
   const [modalMonthMenuVisible, setModalMonthMenuVisible] = useState(false);
 
   // formulario para seleccionar una fecha manualmente
   const [formYear, setFormYear] = useState(String(new Date().getFullYear()));
-
   const [formMonth, setFormMonth] = useState(new Date().getMonth());
-
   const [formDay, setFormDay] = useState(String(new Date().getDate()));
 
-  // mensaje motivacional durante sesion
+  // mensaje motivacional durante la sesion
   // (se pasa la funcion sin parentesis para que se ejecute una sola vez)
   const [motivationalMessage] = useState(getMotivationalMessage);
 
-  //conexion backend
+  // conexion backend
 
-  // recupera acti del usuario desde el endpoint/tasks
+  // recupera las actis del usuario desde el endpoint /tasks
   const loadTasks = useCallback(async (showLoader = true) => {
     try {
       if (showLoader) setLoading(true);
 
       setError('');
 
-      // recupera tokens y datos de la sesion
+      // recupera token y datos de la sesion
       const session = await getSession();
 
       if (!session?.token) {
         throw new Error('No se encontró una sesión activa. Inicia sesión nuevamente.');
       }
 
-      // solicita acti al back
+      // solicita las actis al back
       const response = await apiRequest<TasksResponse>('/tasks', {
         method: 'GET',
         token: session.token,
       });
 
-      // actualiza las acti y la info del usuario
+      // actualiza las actis y la info del usuario
       setTasks(response.tasks ?? []);
 
-      // estado de las plataformas conectadas (si falla, no bloquea el Home)
+      // estado de las plataformas conectadas (si falla, no bloquea el home)
       apiRequest<IntegrationsResponse>('/integrations', { method: 'GET', token: session.token })
         .then((result) => setIntegrations(result.data ?? []))
         .catch(() => setIntegrations([]));
       setUser((session.user ?? null) as UserInfo | null);
     } catch (err) {
-      // muestra msj si ocurre un problema con la soli
+      // muestra mensaje si ocurre un problema con la solicitud
       setError(
         err instanceof Error
           ? err.message
@@ -267,8 +260,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     }
   }, []);
 
-  // carga actis cuando se abre la pantalla y cada vez que se vuelve a ella
-  // (por ejemplo, después de crear una tarea o conectar Moodle)
+  // carga las actis cuando se abre la pantalla y cada vez que se vuelve a ella
+  // (por ejemplo, despues de crear una tarea o conectar moodle)
   const loadedOnce = useRef(false);
 
   useEffect(() => {
@@ -294,20 +287,19 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     loadTasks(false);
   }, [loadTasks]);
 
-
-  // fecha actual en formato YYYY-MM-DD
+  // fecha actual en formato yyyy-mm-dd
   const today = formatDate(new Date());
 
-  // acti que aun no estan realizadas
+  // actis que aun no estan realizadas
   const unfinishedTasks = useMemo(
     () => tasks.filter(task => task.status !== 'realizada'),
     [tasks]
   );
 
-  // cantidad de acti pendientes/en curso
+  // cantidad de actis pendientes/en curso
   const pendingCount = unfinishedTasks.length;
 
-  // prox acti ordenadas por fecha y hora
+  // proximas actis ordenadas por fecha y hora
   const upcomingTasks = useMemo(() => {
     return unfinishedTasks
       .filter(task => task.dueDate && task.dueDate >= today)
@@ -333,7 +325,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const completedCount = completedTasks.length;
   const totalCount = tasks.length;
 
-  // calcula porcentaje de progreso
+  // calcula el porcentaje de progreso
   const progress =
     totalCount > 0
       ? Math.round((completedCount / totalCount) * 100)
@@ -352,9 +344,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     [tasks, selectedDate]
   );
 
-//calendario dinamico
+  // calendario dinamico
 
-  // genera dias del mes visible, incluye los dias de los meses anterior y siguiente
+  // genera los dias del mes visible, incluye dias del mes anterior y siguiente
   const calendarDays = useMemo(() => {
     const year = visibleMonth.getFullYear();
     const month = visibleMonth.getMonth();
@@ -383,8 +375,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     [weekStart]
   );
 
-  // calcula cuantos del dias tiene el mes elegido para el formulario
-  // valida lo que es mes de febrero y los años bisiestos
+  // calcula cuantos dias tiene el mes elegido para el formulario
+  // valida febrero y los años bisiestos
   const formDaysInMonth = useMemo(() => {
     const year = Number(formYear);
 
@@ -392,7 +384,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
     return new Date(year, formMonth + 1, 0).getDate();
   }, [formYear, formMonth]);
-
 
   // cambia el mes visible usando las flechas de los lados
   function changeMonth(direction: number) {
@@ -426,7 +417,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     setWeekStart(getMonday(now));
   }
 
-
   // cajita con la fecha actual
   function openDateSelector() {
     setFormYear(String(selectedDate.getFullYear()));
@@ -442,9 +432,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     const day = Number(formDay);
 
     // comprueba que el año sea valido
-    if (
-      !Number.isInteger(year) || year < 2000 || year > 2100
-    ) {
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
       Alert.alert('Año no válido', 'Escribe un año entre 2000 y 2100.');
       return;
     }
@@ -453,11 +441,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     const daysInMonth = new Date(year, formMonth + 1, 0).getDate();
 
     // comprueba que el dia este dentro del rango permitido
-    if (
-      !Number.isInteger(day) || day < 1 || day > daysInMonth
-    ) {
+    if (!Number.isInteger(day) || day < 1 || day > daysInMonth) {
       Alert.alert(
-        'Día no válido', `El mes seleccionado tiene ${daysInMonth} días.`
+        'Día no válido',
+        `El mes seleccionado tiene ${daysInMonth} días.`
       );
       return;
     }
@@ -476,7 +463,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     setFormMonth(month);
     setModalMonthMenuVisible(false);
 
-    // Ajusta el día si el nuevo mes tiene menos días.
+    // ajusta el dia si el nuevo mes tiene menos dias
     const year = Number(formYear);
     const maxDays = new Date(year, month + 1, 0).getDate();
 
@@ -487,12 +474,12 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
   // actualiza el año escrito en la cajita
   function changeFormYear(value: string) {
-    // permite solo num y un max de 4 caracteres
+    // permite solo numeros y un max de 4 caracteres
     const cleanValue = value.replace(/[^0-9]/g, '').slice(0, 4);
     setFormYear(cleanValue);
     const year = Number(cleanValue);
 
-    // ajusta si el dia del año modifica la cantidad de dias del mes
+    // ajusta si el año modifica la cantidad de dias del mes
     if (cleanValue.length === 4 && year >= 1) {
       const maxDays = new Date(year, formMonth + 1, 0).getDate();
 
@@ -502,9 +489,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     }
   }
 
-//completar actividades
+  // completar actividades
 
-  // enmbia soli al back para marcar una acti como realizada
+  // envia solicitud al back para marcar una acti como realizada
   async function completeTask(taskId: string) {
     try {
       const session = await getSession();
@@ -513,14 +500,12 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         throw new Error('Tu sesión ha expirado.');
       }
 
-      await apiRequest<{ task: Task }>(`/tasks/${taskId}/complete`,
-        {
-          method: 'PATCH',
-          token: session.token,
-        }
-      );
+      await apiRequest<{ task: Task }>(`/tasks/${taskId}/complete`, {
+        method: 'PATCH',
+        token: session.token,
+      });
 
-      // recarga las actis para nmostrar el nuevo estado
+      // recarga las actis para mostrar el nuevo estado
       await loadTasks(false);
     } catch (err) {
       Alert.alert(
@@ -530,7 +515,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     }
   }
 
-  //fila de actividad
+  // fila de actividad
 
   // construye fila reutilizable para mostrar una acti
   function renderTaskRow(task: Task, showDate = false) {
@@ -585,9 +570,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     );
   }
 
-//pantalla de carga
+  // pantalla de carga
 
-  //se muestra mientras cargan los datos del back
+  // se muestra mientras cargan los datos del back
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -606,7 +591,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     );
   }
 
-//interfaz principal
+  // interfaz principal
 
   return (
     <View style={styles.container}>
@@ -657,7 +642,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               </Text>
             </View>
 
-          <HeaderActions />
+            <HeaderActions />
           </View>
 
           {error !== '' ? (
@@ -682,9 +667,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </View>
           ) : null}
 
-
           <View style={styles.summaryContainer}>
-
             <View style={styles.summaryCard}>
               <View style={styles.summaryIcon}>
                 <Lucide
@@ -702,7 +685,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               <Lucide name="arrow-up-right" size={20} color={COLORS.soft} />
             </View>
 
-            {/* Total de proximas entregas. */}
+            {/* total de proximas entregas */}
             <View style={styles.summaryCard}>
               <View style={styles.summaryIcon}>
                 <Lucide
@@ -721,7 +704,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </View>
           </View>
 
-
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>CALENDARIO</Text>
@@ -734,7 +716,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                 <Text style={styles.datePickerButtonText}>ELEGIR FECHA</Text>
               </Pressable>
             </View>
-
 
             <View style={styles.monthHeader}>
               <Pressable
@@ -762,7 +743,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               </Pressable>
             </View>
 
-
             <View style={styles.calendarWeekDays}>
               {WEEK_DAYS.map((day, index) => (
                 <Text key={`${day}-${index}`} style={styles.calendarWeekDay}>
@@ -771,10 +751,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               ))}
             </View>
 
-
             <View style={styles.calendarGrid}>
               {calendarDays.map(item => {
-
                 const isSelected =
                   item.dateString === formatDate(selectedDate);
 
@@ -823,7 +801,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               })}
             </View>
 
-
             <View style={styles.calendarFooter}>
               <View style={styles.calendarLegend}>
                 <View style={styles.legendDot} />
@@ -835,7 +812,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               </Pressable>
             </View>
           </View>
-
 
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
@@ -873,13 +849,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             )}
           </View>
 
-
-          {/* entregas pendientes (también las importadas de Moodle/Classroom) agrupadas por fecha */}
+          {/* entregas pendientes (tambien las importadas de moodle/classroom) agrupadas por fecha */}
           <DeliveriesSection
             tasks={tasks}
             onOpenTask={(taskId) => navigation.navigate('TaskDetail', { taskId })}
           />
-
 
           <View style={styles.planningCard}>
             <View style={styles.planningHeader}>
@@ -1082,7 +1056,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             )}
           </View>
 
-
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>TU PROGRESO</Text>
@@ -1095,10 +1068,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </View>
 
             <View style={styles.progressContent}>
-
               <View style={styles.progressCircle}>
                 <Svg width={150} height={150}>
-
                   <Circle
                     cx="75"
                     cy="75"
@@ -1136,7 +1107,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   {completedCount} de {totalCount}
                 </Text>
 
-                {/* Barra horizontal de progreso. */}
+                {/* barra horizontal de progreso */}
                 <View style={styles.progressMiniBar}>
                   <View
                     style={[styles.progressMiniFill, { width: `${progress}%` }]}
@@ -1150,7 +1121,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </View>
           </View>
 
-
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>CONEXIONES</Text>
@@ -1161,7 +1131,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </Text>
 
             <View style={styles.connectionGrid}>
-
               {[
                 { name: 'Correo', icon: 'mail' as const },
                 { name: 'Classroom', icon: 'graduation-cap' as const, provider: 'classroom' as const },
@@ -1172,12 +1141,12 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   key={platform.name}
                   style={styles.connectionItem}
                   onPress={() => {
-                    // Moodle se conecta con el enlace del calendario
+                    // moodle se conecta con el enlace del calendario
                     if (platform.provider === 'moodle') {
                       navigation.navigate('ConnectMoodle');
                       return;
                     }
-                    // Classroom se conecta con Google desde la pantalla de Conexiones
+                    // classroom se conecta con google desde la pantalla de conexiones
                     if (platform.provider === 'classroom') {
                       navigation.navigate('Integrations');
                       return;
@@ -1226,7 +1195,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         </ScrollView>
       </KeyboardAvoidingView>
 
-
       <Modal
         visible={dateModalVisible}
         transparent
@@ -1249,7 +1217,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.dateModal}>
-
               <View style={styles.modalHeader}>
                 <View>
                   <Text style={styles.modalEyebrow}>PLANIFICACIÓN</Text>
@@ -1271,8 +1238,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                 Selecciona el año, el mes y el día al que deseas ir.
               </Text>
 
-
-
               <View style={styles.formField}>
                 <Text style={styles.formLabel}>AÑO</Text>
 
@@ -1287,8 +1252,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   style={styles.formInput}
                 />
               </View>
-
-
 
               <View style={styles.formField}>
                 <Text style={styles.formLabel}>MES</Text>
@@ -1314,7 +1277,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   />
                 </Pressable>
 
-                {/* Lista vertical desplazable con los doce meses. */}
+                {/* lista vertical desplazable con los doce meses */}
                 {modalMonthMenuVisible && (
                   <View style={styles.modalMonthList}>
                     <ScrollView
@@ -1378,7 +1341,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                 </Text>
               </View>
 
-
               <View style={styles.modalButtons}>
                 <Pressable
                   onPress={() => {
@@ -1417,12 +1379,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   );
 }
 
-
-// ESTILOS
-
-
+// estilos
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -1437,7 +1395,6 @@ const styles = StyleSheet.create({
     paddingTop: 55,
     paddingBottom: 130,
   },
-
 
   loadingContainer: {
     flex: 1,
@@ -1459,8 +1416,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
   },
 
-//encabezado
-
+  // encabezado
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1479,7 +1435,7 @@ const styles = StyleSheet.create({
   },
 
   date: {
-    fontFamily: 'FONTS.body',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 10,
     color: COLORS.brightWine,
     marginTop: 10,
@@ -1503,15 +1459,14 @@ const styles = StyleSheet.create({
   },
 
   description: {
-    fontFamily: 'FONTS.body',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 12,
     color: COLORS.muted,
     marginBottom: 20,
-    lineHeight: 15
+    lineHeight: 15,
   },
 
-//iconos encabezado
-
+  // iconos del encabezado
   headerIcons: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1533,8 +1488,7 @@ const styles = StyleSheet.create({
     transform: [{ translateY: -40 }],
   },
 
-//tarjeta de error
-
+  // tarjeta de error
   errorCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1558,14 +1512,13 @@ const styles = StyleSheet.create({
   },
 
   errorDescription: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 13,
     color: COLORS.text,
     lineHeight: 19,
   },
 
-//resumen de actividades
-
+  // resumen de actividades
   summaryContainer: {
     gap: 13,
     marginBottom: 24,
@@ -1603,14 +1556,13 @@ const styles = StyleSheet.create({
   },
 
   summaryLabel: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 16,
     color: COLORS.muted,
     marginTop: -2,
   },
 
-//tarjetas generales
-
+  // tarjetas generales
   sectionCard: {
     backgroundColor: COLORS.card,
     borderWidth: 1,
@@ -1635,8 +1587,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.7,
   },
 
-//boton elegir fecha
-
+  // boton elegir fecha
   datePickerButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1656,7 +1607,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
 
-//encabezado de calendario principal
+  // encabezado del calendario principal
   monthHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1686,14 +1637,13 @@ const styles = StyleSheet.create({
   },
 
   monthYear: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 13,
     color: COLORS.muted,
     marginTop: 3,
   },
 
-//dias de la semana del calendario
-
+  // dias de la semana del calendario
   calendarWeekDays: {
     flexDirection: 'row',
     justifyContent: 'space-around',
@@ -1738,7 +1688,7 @@ const styles = StyleSheet.create({
   },
 
   dayText: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 16,
     color: COLORS.text,
   },
@@ -1765,7 +1715,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
   },
 
- //pie de calendario con leyenda y boton hoy
+  // pie del calendario con leyenda y boton hoy
   calendarFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1790,7 +1740,7 @@ const styles = StyleSheet.create({
   },
 
   legendText: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 12,
     color: COLORS.muted,
   },
@@ -1809,8 +1759,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.7,
   },
 
-//contadores
-
+  // contadores
   countBadge: {
     minWidth: 38,
     height: 38,
@@ -1829,8 +1778,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
 
-//filas de actividades
-
+  // filas de actividades
   activityRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1855,7 +1803,7 @@ const styles = StyleSheet.create({
   },
 
   activityDate: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 14,
     color: COLORS.muted,
     marginTop: 4,
@@ -1894,8 +1842,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.darkWine,
   },
 
-//estados vacios
-
+  // estados vacios
   emptyState: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -1905,7 +1852,7 @@ const styles = StyleSheet.create({
   },
 
   emptyMessage: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 15,
     color: COLORS.text,
     textAlign: 'center',
@@ -1913,15 +1860,14 @@ const styles = StyleSheet.create({
   },
 
   emptySubmessage: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 13,
     color: COLORS.muted,
     textAlign: 'center',
     lineHeight: 20,
   },
 
-//caja de tu planificacion
-
+  // caja de tu planificacion
   planningCard: {
     backgroundColor: '#2D0A17',
     borderWidth: 1.5,
@@ -1984,7 +1930,7 @@ const styles = StyleSheet.create({
   },
 
   selectedDateLabel: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 16,
     color: COLORS.muted,
     textTransform: 'capitalize',
@@ -1992,8 +1938,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
 
-//navegacion de semanas
-
+  // navegacion de semanas
   weekNavigation: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -2017,8 +1962,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
 
-//selector de dias de la semana
-
+  // selector de dias de la semana
   weekSelector: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -2045,7 +1989,7 @@ const styles = StyleSheet.create({
   },
 
   weekDayNumber: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 19,
     color: COLORS.text,
     marginTop: 5,
@@ -2067,8 +2011,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
   },
 
-  //actividades del dia
-
+  // actividades del dia
   selectedDayTasks: {
     marginTop: 20,
     gap: 12,
@@ -2103,7 +2046,7 @@ const styles = StyleSheet.create({
   },
 
   dayTaskTime: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 13,
     color: COLORS.muted,
     marginTop: 3,
@@ -2113,8 +2056,7 @@ const styles = StyleSheet.create({
     padding: 5,
   },
 
-//actividades realizadas
-
+  // actividades realizadas
   completedTaskRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2135,14 +2077,13 @@ const styles = StyleSheet.create({
   },
 
   completedTaskDate: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 13,
     color: COLORS.muted,
     marginTop: 3,
   },
 
-//progreso
-
+  // progreso
   progressContent: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2185,7 +2126,7 @@ const styles = StyleSheet.create({
   },
 
   progressDescription: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 16,
     color: COLORS.text,
     marginTop: 9,
@@ -2207,17 +2148,16 @@ const styles = StyleSheet.create({
   },
 
   progressMessage: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 13,
     color: COLORS.muted,
     marginTop: 13,
     lineHeight: 20,
   },
 
-//conexiones
-
+  // conexiones
   connectionDescription: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 15,
     color: COLORS.muted,
     lineHeight: 22,
@@ -2253,13 +2193,13 @@ const styles = StyleSheet.create({
 
   connectionText: {
     flex: 1,
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 13,
     color: COLORS.text,
   },
 
   connectionStatus: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 11,
     color: COLORS.brightWine,
     marginTop: 2,
@@ -2289,7 +2229,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
 
-
+  // modal de fecha
   modalOverlay: {
     flex: 1,
     width: '100%',
@@ -2331,7 +2271,7 @@ const styles = StyleSheet.create({
   },
 
   modalEyebrow: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 12,
     color: COLORS.brightWine,
     letterSpacing: 1,
@@ -2354,7 +2294,7 @@ const styles = StyleSheet.create({
   },
 
   modalDescription: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 14,
     lineHeight: 21,
     color: COLORS.muted,
@@ -2362,8 +2302,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
 
-//formulario de fecha
-
+  // formulario de fecha
   formField: {
     marginBottom: 17,
   },
@@ -2384,17 +2323,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 15,
     color: COLORS.text,
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 17,
   },
 
   formHint: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 12,
     color: COLORS.soft,
     marginTop: 7,
   },
-
 
   // boton que muestra el mes y abre la lista
   modalMonthDropdownButton: {
@@ -2459,8 +2397,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
 
-//botones de cancelar y confirmar
-
+  // botones de cancelar y confirmar
   modalButtons: {
     flexDirection: 'row',
     gap: 10,
@@ -2502,7 +2439,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
 
-// barra de navegación inferior
+  // barra de navegacion inferior
   bottomBar: {
     position: 'absolute',
     bottom: 19,

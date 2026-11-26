@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 
 import { LinearGradient } from 'expo-linear-gradient';
@@ -26,7 +25,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
-// Registro con Firebase Authentication.
+// registro con firebase auth
 import {
   getAuthErrorMessage,
   logout,
@@ -37,26 +36,24 @@ import GoogleButton from '../components/GoogleButton';
 type Props = {
   onBack: () => void;
   onLogin: () => void;
-  // Con Google la cuenta queda creada y con sesión: se entra directo al Inicio
+  // con google la cuenta ya queda con sesion, entra directo al inicio
   onGoogleSuccess: () => void;
 };
 
 export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Props) {
-
-  // DATOS DEL FORMULARIO
+  // datos del formulario
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  // CONTROL DEL MODAL Y DEL BOTÓN
+  // modal de exito y estado del boton
   const [modalVisible, setModalVisible] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // REGISTRO DE USUARIO EN EL BACKEND
+  // registra al usuario
   const handleRegister = async () => {
-
-    // Comprobar que no existan campos vacíos.
+    // que no haya campos vacios
     if (
       !fullName.trim() ||
       !email.trim() ||
@@ -70,7 +67,7 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
       return;
     }
 
-    // Validar formato del correo.
+    // formato del correo
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(email.trim())) {
@@ -81,7 +78,7 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
       return;
     }
 
-    // Validar longitud de contraseña.
+    // largo minimo de la contrasena
     if (password.length < 8) {
       Alert.alert(
         'Contraseña muy corta',
@@ -90,7 +87,7 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
       return;
     }
 
-    // Comprobar que las contraseñas coincidan.
+    // que las contrasenas coincidan
     if (password !== confirmPassword) {
       Alert.alert(
         'Las contraseñas no coinciden',
@@ -102,21 +99,19 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
     try {
       setLoading(true);
 
-      // Crear la cuenta en Firebase y registrarla en el backend.
+      // crea la cuenta en firebase y la registra en el backend
       await registerWithEmail(
         fullName.trim(),
         email.trim().toLowerCase(),
         password
       );
 
-      // Firebase deja la sesión abierta al registrar; se cierra para mantener
-      // el flujo actual: el estudiante inicia sesión después de crear la cuenta.
+      // firebase deja la sesion abierta al registrar, la cierro para que
+      // el estudiante inicie sesion despues de crear la cuenta
       await logout();
 
-      // Mostrar confirmación.
-      // La sesión no se guarda todavía: iniciaremos sesión después.
+      // muestra la confirmacion, la sesion se inicia despues
       setModalVisible(true);
-
     } catch (error: unknown) {
       console.error('Error al registrar usuario:', error);
       Alert.alert('No se pudo crear la cuenta', getAuthErrorMessage(error));
@@ -130,8 +125,7 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-
-      {/* RESPLANDOR CIRCULAR */}
+      {/* resplandor circular */}
       <View style={styles.glow} pointerEvents="none">
         <Svg width={650} height={650} viewBox="0 0 650 650">
           <Defs>
@@ -157,7 +151,7 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
         </Svg>
       </View>
 
-      {/* BOTÓN VOLVER */}
+      {/* boton volver */}
       <Pressable style={styles.backButton} onPress={onBack}>
         <Lucide name="arrow-left" size={21} color="#E9DDD3" />
       </Pressable>
@@ -167,20 +161,19 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-
-        {/* LOGO */}
+        {/* logo */}
         <Image
           source={require('../../../assets/images/logonotiU.png')}
           style={styles.logo}
           resizeMode="contain"
         />
 
-        {/* NOMBRE */}
+        {/* nombre de la app */}
         <Text style={styles.appName}>
           Noti<Text style={styles.appNameU}>U</Text>
         </Text>
 
-        {/* ENCABEZADO */}
+        {/* titulo y subtitulo */}
         <View style={styles.header}>
           <Text style={styles.title}>crear cuenta</Text>
 
@@ -189,10 +182,9 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
           </Text>
         </View>
 
-        {/* FORMULARIO */}
+        {/* formulario */}
         <View style={styles.form}>
-
-          {/* NOMBRE COMPLETO */}
+          {/* nombre completo */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Nombre completo</Text>
 
@@ -207,7 +199,7 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
             />
           </View>
 
-          {/* CORREO */}
+          {/* correo */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Correo electrónico</Text>
 
@@ -224,7 +216,7 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
             />
           </View>
 
-          {/* CONTRASEÑA */}
+          {/* contrasena */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Contraseña</Text>
 
@@ -239,7 +231,7 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
             />
           </View>
 
-          {/* CONFIRMAR CONTRASEÑA */}
+          {/* confirmar contrasena */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Confirmar contraseña</Text>
 
@@ -253,10 +245,9 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
               editable={!loading}
             />
           </View>
-
         </View>
 
-        {/* BOTÓN CREAR CUENTA */}
+        {/* boton crear cuenta */}
         <Pressable
           style={[
             styles.buttonWrapper,
@@ -282,10 +273,10 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
           </LinearGradient>
         </Pressable>
 
-        {/* CONTINUAR CON GOOGLE (requiere development build) */}
+        {/* continuar con google (necesita development build) */}
         <GoogleButton onSuccess={onGoogleSuccess} disabled={loading} />
 
-        {/* IR A INICIAR SESIÓN */}
+        {/* ir a iniciar sesion */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>
             ¿Ya tienes una cuenta?
@@ -295,10 +286,9 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
             <Text style={styles.loginLink}>Inicia sesión</Text>
           </Pressable>
         </View>
-
       </ScrollView>
 
-      {/* MODAL DE REGISTRO EXITOSO */}
+      {/* modal de registro exitoso */}
       <Modal
         visible={modalVisible}
         transparent
@@ -307,7 +297,6 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-
           <LinearGradient
             colors={['#AA0330', '#800427', '#260A13']}
             start={{ x: 0, y: 0 }}
@@ -315,13 +304,12 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
             style={styles.modalBorder}
           >
             <View style={styles.modalCard}>
-
-              {/* ICONO */}
+              {/* icono */}
               <View style={styles.modalIcon}>
                 <Lucide name="check" size={29} color="#E9DDD3" />
               </View>
 
-              {/* ENCABEZADO */}
+              {/* encabezado */}
               <Text style={styles.modalEyebrow}>NOTIU</Text>
 
               <Text style={styles.modalTitle}>
@@ -330,13 +318,13 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
 
               <View style={styles.modalDivider} />
 
-              {/* MENSAJE */}
+              {/* mensaje */}
               <Text style={styles.modalMessage}>
                 Tu cuenta se creó correctamente. Ya puedes iniciar
                 sesión con tu correo electrónico y contraseña.
               </Text>
 
-              {/* BOTÓN PARA IR AL LOGIN */}
+              {/* boton para ir al login */}
               <Pressable
                 style={styles.modalButtonWrapper}
                 onPress={() => {
@@ -355,19 +343,16 @@ export default function RegisterScreen({ onBack, onLogin, onGoogleSuccess }: Pro
                   </Text>
                 </LinearGradient>
               </Pressable>
-
             </View>
           </LinearGradient>
         </View>
       </Modal>
-
     </KeyboardAvoidingView>
   );
 }
 
-// ESTILOS
+// estilos
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: '#10060A',
@@ -435,7 +420,7 @@ const styles = StyleSheet.create({
   },
 
   subtitle: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 12,
     color: '#9C7779',
     marginTop: 2,
@@ -451,7 +436,7 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 12,
     color: '#E9DDD3',
     marginBottom: 7,
@@ -466,7 +451,7 @@ const styles = StyleSheet.create({
     borderColor: '#800427',
     paddingHorizontal: 16,
     color: '#E9DDD3',
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 12,
   },
 
@@ -499,13 +484,13 @@ const styles = StyleSheet.create({
   },
 
   footerText: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 11,
     color: '#C9B8B1',
   },
 
   loginLink: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 12,
     color: '#AA0330',
   },
@@ -568,7 +553,7 @@ const styles = StyleSheet.create({
   },
 
   modalMessage: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 13,
     lineHeight: 23,
     color: '#C9B8B1',
@@ -593,5 +578,4 @@ const styles = StyleSheet.create({
     fontSize: 19,
     color: '#E9DDD3',
   },
-
 });

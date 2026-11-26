@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Lucide } from '@react-native-vector-icons/lucide';
@@ -22,7 +21,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
-// Inicio de sesión con Firebase (la sesión queda guardada automáticamente).
+// inicio de sesion con firebase (la sesion queda guardada automaticamente)
 import {
   getAuthErrorMessage,
   loginWithEmail,
@@ -41,44 +40,42 @@ export default function LoginScreen({
   onRegister,
   onLoginSuccess,
 }: Props) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
-const [email, setEmail] = useState('');
-const [password, setPassword] = useState('');
-
-  // Estado para evitar varios intentos simultáneos.
+  // evita varios intentos simultaneos
   const [loading, setLoading] = useState(false);
 
-  // Controla el inicio de sesión.
+  // controla el inicio de sesion
   const handleLogin = async () => {
-
-    // Validar que todos los campos estén completos.
-      if (!email.trim() || !password.trim()) {
-        Alert.alert('Campos incompletos', 'Por favor, completa tu correo electrónico y contraseña.'
-            );
-        return;
-        }
+    // que no haya campos vacios
+    if (!email.trim() || !password.trim()) {
+      Alert.alert(
+        'Campos incompletos',
+        'Por favor, completa tu correo electrónico y contraseña.'
+      );
+      return;
+    }
 
     try {
       setLoading(true);
 
-      // Firebase valida el correo y la contraseña; luego el backend confirma
-      // la sesión con GET /auth/me (y crea el usuario la primera vez).
+      // firebase valida el correo y la contrasena; luego el backend confirma
+      // la sesion con get /auth/me (y crea el usuario la primera vez)
       await loginWithEmail(email.trim().toLowerCase(), password);
 
-      // Continuar hacia el Home únicamente después de iniciar sesión.
+      // pasa al home solo despues de iniciar sesion
       onLoginSuccess();
-
     } catch (error: unknown) {
       console.error('Error al iniciar sesión:', error);
 
       Alert.alert('No se pudo iniciar sesión', getAuthErrorMessage(error));
-
     } finally {
       setLoading(false);
     }
   };
 
-  // Envía el correo de recuperación de contraseña de Firebase.
+  // envia el correo para recuperar la contrasena
   const handleForgotPassword = async () => {
     if (!email.trim()) {
       Alert.alert(
@@ -101,8 +98,7 @@ const [password, setPassword] = useState('');
 
   return (
     <View style={styles.container}>
-
-      {/* RESPLANDOR CIRCULAR */}
+      {/* resplandor circular */}
       <View style={styles.glowContainer} pointerEvents="none">
         <Svg width={650} height={650} viewBox="0 0 650 650">
           <Defs>
@@ -123,7 +119,7 @@ const [password, setPassword] = useState('');
         </Svg>
       </View>
 
-      {/* BOTÓN VOLVER */}
+      {/* boton volver */}
       <Pressable onPress={onBack} style={styles.backButton}>
         <Lucide name="arrow-left" size={21} color="#E9DDD3" />
       </Pressable>
@@ -133,15 +129,14 @@ const [password, setPassword] = useState('');
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-
-        {/* LOGO */}
+        {/* logo */}
         <Image
           source={require('../../../assets/images/logonotiU.png')}
           style={styles.logo}
           resizeMode="contain"
         />
 
-        {/* NOMBRE */}
+        {/* nombre */}
         <Text style={styles.brand}>
           Noti<Text style={{ color: '#AA0330' }}>U</Text>
         </Text>
@@ -150,9 +145,8 @@ const [password, setPassword] = useState('');
 
         <Text style={styles.subtitle}>Para continuar.</Text>
 
-        {/* FORMULARIO */}
+        {/* formulario */}
         <View style={styles.form}>
-
           <Text style={styles.label}>Correo electrónico</Text>
           <TextInput
             placeholder="Ejemplo@correo.com"
@@ -177,16 +171,15 @@ const [password, setPassword] = useState('');
             editable={!loading}
           />
 
-          {/* RECUPERAR CONTRASEÑA */}
+          {/* recuperar contrasena */}
           <Pressable onPress={handleForgotPassword} disabled={loading}>
             <Text style={[styles.link, { alignSelf: 'flex-end' }]}>
               ¿Olvidaste tu contraseña?
             </Text>
           </Pressable>
-
         </View>
 
-        {/* BOTÓN INICIAR SESIÓN */}
+        {/* boton iniciar sesion */}
         <Pressable
           style={[
             styles.buttonWrapper,
@@ -209,10 +202,10 @@ const [password, setPassword] = useState('');
           </LinearGradient>
         </Pressable>
 
-        {/* CONTINUAR CON GOOGLE (requiere development build) */}
+        {/* continuar con google (necesita development build) */}
         <GoogleButton onSuccess={onLoginSuccess} disabled={loading} />
 
-        {/* REGISTRO */}
+        {/* registro */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>
             ¿Aún no tienes una cuenta?
@@ -222,15 +215,13 @@ const [password, setPassword] = useState('');
             <Text style={styles.link}>Crear cuenta</Text>
           </Pressable>
         </View>
-
       </ScrollView>
     </View>
   );
 }
 
-// ESTILOS
+// estilos
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: '#10060A',
@@ -292,7 +283,7 @@ const styles = StyleSheet.create({
   },
 
   subtitle: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 14,
     color: '#C9B8B1',
     textAlign: 'center',
@@ -306,7 +297,7 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     color: '#E9DDD3',
     fontSize: 13,
     marginTop: 8,
@@ -320,7 +311,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     color: '#E9DDD3',
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 13,
   },
 
@@ -356,15 +347,14 @@ const styles = StyleSheet.create({
 
   footerText: {
     color: '#C9B8B1',
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 12,
   },
 
   link: {
     color: '#AA0330',
-    fontFamily: 'PlayfairDisplay_400Regular',
+    fontFamily: 'Roboto_400Regular',
     fontSize: 12,
     fontWeight: 'bold',
   },
-
 });

@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Lucide } from '@react-native-vector-icons/lucide';
@@ -8,12 +7,12 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/AppNavigator';
 
 type Props = {
-  activeScreen: 'Home' | 'Subjects' | 'Tasks' | 'Profile';
+  activeScreen: 'Home' | 'Subjects' | 'Tasks' | 'Profile' | 'StudyMethods';
   onHome: () => void;
   onSubjects: () => void;
   onTasks?: () => void;
-  // Si no se pasa, el botón de perfil abre la pantalla Perfil
   onProfile?: () => void;
+  onStudyMethods?: () => void;
 };
 
 const COLORS = {
@@ -29,15 +28,29 @@ export default function BottomNavigation({
   onSubjects,
   onTasks,
   onProfile,
+  onStudyMethods,
 }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   return (
     <View style={styles.bottomBar}>
-      <Pressable style={styles.navItem}>
-        <Lucide name="lightbulb" size={24} color={COLORS.text} />
+      {/* metodos de estudio */}
+      <Pressable
+        style={[
+          styles.navItem,
+          activeScreen === 'StudyMethods' && styles.activeNavItem,
+        ]}
+        onPress={onStudyMethods ?? (() => navigation.navigate('StudyMethods'))}
+        accessibilityLabel="Métodos de estudio"
+      >
+        <Lucide
+          name="lightbulb"
+          size={24}
+          color={activeScreen === 'StudyMethods' ? COLORS.white : COLORS.text}
+        />
       </Pressable>
 
+      {/* tareas */}
       <Pressable
         style={[
           styles.navItem,
@@ -52,6 +65,7 @@ export default function BottomNavigation({
         />
       </Pressable>
 
+      {/* inicio */}
       <Pressable
         style={[
           styles.navItem,
@@ -66,6 +80,7 @@ export default function BottomNavigation({
         />
       </Pressable>
 
+      {/* materias */}
       <Pressable
         style={[
           styles.navItem,
@@ -80,6 +95,7 @@ export default function BottomNavigation({
         />
       </Pressable>
 
+      {/* perfil */}
       <Pressable
         style={[
           styles.navItem,
@@ -98,6 +114,7 @@ export default function BottomNavigation({
   );
 }
 
+// estilos
 const styles = StyleSheet.create({
   bottomBar: {
     position: 'absolute',

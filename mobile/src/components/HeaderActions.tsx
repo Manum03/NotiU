@@ -20,7 +20,7 @@ export default function HeaderActions() {
   // Notificaciones sin leer (se actualiza al volver a la pantalla)
   const unread = useUnreadNotifications();
 
-  // Muestra la cuenta activa y permite cerrar sesión
+  // muestra la cuenta activa y permite cerrar sesion
   const openProfileMenu = () => {
     const user = auth.currentUser;
     const who = user?.displayName || user?.email || 'Tu cuenta';
@@ -77,7 +77,6 @@ container: {
   marginLeft: 10,
 },
 
-  // Contador de no leídas sobre la campana
   badge: {
     position: 'absolute',
     top: -4,
