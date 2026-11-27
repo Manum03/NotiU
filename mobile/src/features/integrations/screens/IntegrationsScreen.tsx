@@ -1,6 +1,6 @@
-// Conexiones con plataformas (Moodle y Google Classroom): estado, última sincronización,
-// sincronizar ahora, reconectar y desconectar.
-import { useCallback, useState } from 'react';
+﻿
+// Conexiones con plataformas (Moodle y Google Classroom).
+import { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Lucide } from '@react-native-vector-icons/lucide';
@@ -17,7 +17,8 @@ import {
 import type { RootStackParamList } from '../../../navigation/AppNavigator';
 import { apiRequest, isApiError } from '../../../services/api/api';
 import { getAuthErrorMessage } from '../../../services/auth/authService';
-import { colors } from '../../../config/theme';
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 import { FONTS } from '../../../core/theme/fonts';
 import NotiUButton from '../../../shared/components/NotiUButton';
 import ScreenHeader from '../../../shared/components/ScreenHeader';
@@ -42,28 +43,131 @@ const PROVIDER_HINT: Record<IntegrationProvider, string> = {
   classroom: 'Con tu cuenta de Google, solo lectura de cursos y tareas.',
 };
 
-// Texto y color del estado de la conexión
-function statusOf(item: IntegrationDto): { label: string; color: string } {
-  if (!item.connected) return { label: 'Sin conectar', color: colors.soft };
-  if (item.status === 'needs_reauth') return { label: 'Debes reconectar', color: colors.warning };
-  if (item.status === 'error') return { label: 'Con errores', color: colors.danger };
-  return { label: 'Conectado', color: colors.success };
+function statusOf(
+  item: IntegrationDto,
+  themeColors: ThemeColors,
+): { label: string; color: string } {
+  if (!item.connected) {
+    return { label: 'Sin conectar', color: themeColors.soft };
+  }
+
+  if (item.status === 'needs_reauth') {
+    return { label: 'Debes reconectar', color: themeColors.primary };
+  }
+
+  if (item.status === 'error') {
+    return { label: 'Con errores', color: themeColors.danger };
+  }
+
+  return { label: 'Conectado', color: themeColors.primary };
 }
 
 export default function IntegrationsScreen({ navigation }: Props) {
+  const { colors } = useAppTheme();
+
   const [items, setItems] = useState<IntegrationDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  // Proveedor con una acción en curso (sincronizar o desconectar)
   const [busy, setBusy] = useState<IntegrationProvider | null>(null);
+
   const classroom = useClassroomConnect();
+
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        container: {
+          flex: 1,
+          backgroundColor: colors.background,
+        },
+        content: {
+          paddingTop: 52,
+          paddingHorizontal: 22,
+          paddingBottom: 50,
+        },
+        card: {
+          backgroundColor: colors.surface,
+          borderRadius: 22,
+          borderWidth: 1,
+          borderColor: colors.border,
+          padding: 19,
+          marginBottom: 17,
+          gap: 15,
+        },
+        cardHeader: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 14,
+        },
+        icon: {
+          width: 54,
+          height: 54,
+          borderRadius: 17,
+          backgroundColor: colors.primaryDeep,
+          borderWidth: 1,
+          borderColor: colors.border,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        cardTitle: {
+          fontFamily: FONTS.title,
+          fontSize: 25,
+          color: colors.text,
+          letterSpacing: 0.6,
+        },
+        statusRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 7,
+          marginTop: 3,
+        },
+        dot: {
+          width: 8,
+          height: 8,
+          borderRadius: 4,
+        },
+        statusText: {
+          fontFamily: FONTS.medium,
+          fontSize: 13,
+        },
+        details: {
+          gap: 7,
+          paddingTop: 12,
+          paddingHorizontal: 13,
+          paddingBottom: 12,
+          borderRadius: 14,
+          backgroundColor: colors.background,
+          borderWidth: 1,
+          borderColor: colors.border,
+        },
+        detail: {
+          fontFamily: FONTS.body,
+          fontSize: 13,
+          lineHeight: 20,
+          color: colors.muted,
+        },
+        actions: {
+          gap: 10,
+          marginTop: 1,
+        },
+        loading: {
+          marginTop: 35,
+        },
+      }),
+    [colors],
+  );
 
   const load = useCallback(async () => {
     try {
-      const response = await apiRequest<IntegrationsResponse>('/integrations', { method: 'GET' });
+      const response = await apiRequest<IntegrationsResponse>(
+        '/integrations',
+        { method: 'GET' },
+      );
       setItems(response.data ?? []);
     } catch (err) {
-      Alert.alert('No se pudieron cargar las conexiones', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(
+        'No se pudieron cargar las conexiones',
+        err instanceof Error ? err.message : 'Inténtalo de nuevo.',
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -73,21 +177,22 @@ export default function IntegrationsScreen({ navigation }: Props) {
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load])
+    }, [load]),
   );
 
-  // Conectar o reconectar
   const connect = async (provider: IntegrationProvider) => {
     if (provider === 'moodle') {
       navigation.navigate('ConnectMoodle');
       return;
     }
+
     try {
       const result = await classroom.connect();
-      if (!result) return; // canceló
+      if (!result) return;
+
       Alert.alert(
         '¡Classroom conectado!',
-        `Importamos ${result.sync.created} tarea${result.sync.created === 1 ? '' : 's'}. Te avisaremos antes de cada entrega.`
+        `Importamos ${result.sync.created} tarea${result.sync.created === 1 ? '' : 's'}. Te avisaremos antes de cada entrega.`,
       );
       load();
     } catch (err) {
@@ -98,19 +203,31 @@ export default function IntegrationsScreen({ navigation }: Props) {
   const syncNow = async (provider: IntegrationProvider) => {
     try {
       setBusy(provider);
-      const result = await apiRequest<SyncResult>(`/integrations/${provider}/sync`, { method: 'POST' });
+
+      const result = await apiRequest<SyncResult>(
+        `/integrations/${provider}/sync`,
+        { method: 'POST' },
+      );
+
       Alert.alert(
         'Sincronizado',
         result.created + result.updated > 0
           ? `${result.created} nueva(s) y ${result.updated} actualizada(s).`
-          : 'Todo está al día.'
+          : 'Todo está al día.',
       );
+
       load();
     } catch (err) {
       if (isApiError(err, 429)) {
-        Alert.alert('Espera un minuto', 'Acabas de sincronizar. Espera un minuto antes de intentarlo de nuevo.');
+        Alert.alert(
+          'Espera un minuto',
+          'Acabas de sincronizar. Espera un minuto antes de intentarlo de nuevo.',
+        );
       } else {
-        Alert.alert('No se pudo sincronizar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+        Alert.alert(
+          'No se pudo sincronizar',
+          err instanceof Error ? err.message : 'Inténtalo de nuevo.',
+        );
       }
     } finally {
       setBusy(null);
@@ -129,16 +246,21 @@ export default function IntegrationsScreen({ navigation }: Props) {
           onPress: async () => {
             try {
               setBusy(item.provider);
-              await apiRequest(`/integrations/${item.provider}`, { method: 'DELETE' });
+              await apiRequest(`/integrations/${item.provider}`, {
+                method: 'DELETE',
+              });
               load();
             } catch (err) {
-              Alert.alert('No se pudo desconectar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+              Alert.alert(
+                'No se pudo desconectar',
+                err instanceof Error ? err.message : 'Inténtalo de nuevo.',
+              );
             } finally {
               setBusy(null);
             }
           },
         },
-      ]
+      ],
     );
   };
 
@@ -167,41 +289,85 @@ export default function IntegrationsScreen({ navigation }: Props) {
         />
 
         {loading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 30 }} />
+          <ActivityIndicator
+            color={colors.primary}
+            style={styles.loading}
+          />
         ) : (
           items.map((item) => {
-            const status = statusOf(item);
-            const needsReauth = item.connected && item.status === 'needs_reauth';
-            const working = busy === item.provider || (item.provider === 'classroom' && classroom.connecting);
+            const status = statusOf(item, colors);
+            const needsReauth =
+              item.connected && item.status === 'needs_reauth';
+            const working =
+              busy === item.provider ||
+              (item.provider === 'classroom' && classroom.connecting);
 
             return (
               <View key={item.provider} style={styles.card}>
                 <View style={styles.cardHeader}>
                   <View style={styles.icon}>
-                    <Lucide name={PROVIDER_ICON[item.provider]} size={24} color={colors.primary} />
+                    <Lucide
+                      name={PROVIDER_ICON[item.provider]}
+                      size={25}
+                      color={colors.text}
+                    />
                   </View>
+
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cardTitle}>{item.label}</Text>
+
                     <View style={styles.statusRow}>
-                      <View style={[styles.dot, { backgroundColor: status.color }]} />
-                      <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
+                      <View
+                        style={[
+                          styles.dot,
+                          { backgroundColor: status.color },
+                        ]}
+                      />
+                      <Text
+                        style={[
+                          styles.statusText,
+                          { color: status.color },
+                        ]}
+                      >
+                        {status.label}
+                      </Text>
                     </View>
                   </View>
                 </View>
 
                 {item.connected ? (
                   <View style={styles.details}>
-                    {item.displayName ? <Text style={styles.detail}>{item.displayName}</Text> : null}
+                    {item.displayName ? (
+                      <Text style={styles.detail}>
+                        {item.displayName}
+                      </Text>
+                    ) : null}
+
                     <Text style={styles.detail}>
-                      Última sincronización: {item.lastSyncAt ? formatRelative(item.lastSyncAt) : 'nunca'}
-                      {item.lastStats ? ` · ${item.lastStats.total} tarea(s)` : ''}
+                      Última sincronización:{' '}
+                      {item.lastSyncAt
+                        ? formatRelative(item.lastSyncAt)
+                        : 'nunca'}
+                      {item.lastStats
+                        ? ` · ${item.lastStats.total} tarea(s)`
+                        : ''}
                     </Text>
+
                     {item.lastError ? (
-                      <Text style={[styles.detail, { color: colors.danger }]}>{item.lastError}</Text>
+                      <Text
+                        style={[
+                          styles.detail,
+                          { color: colors.danger },
+                        ]}
+                      >
+                        {item.lastError}
+                      </Text>
                     ) : null}
                   </View>
                 ) : (
-                  <Text style={styles.detail}>{PROVIDER_HINT[item.provider]}</Text>
+                  <Text style={styles.detail}>
+                    {PROVIDER_HINT[item.provider]}
+                  </Text>
                 )}
 
                 <View style={styles.actions}>
@@ -220,6 +386,7 @@ export default function IntegrationsScreen({ navigation }: Props) {
                       onPress={() => syncNow(item.provider)}
                     />
                   )}
+
                   {item.connected ? (
                     <NotiUButton
                       title="desconectar"
@@ -238,69 +405,3 @@ export default function IntegrationsScreen({ navigation }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingTop: 52,
-    paddingHorizontal: 22,
-    paddingBottom: 50,
-  },
-  card: {
-    backgroundColor: colors.surfaceDark,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 18,
-    marginBottom: 18,
-    gap: 12,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  icon: {
-    width: 50,
-    height: 50,
-    borderRadius: 16,
-    backgroundColor: colors.primaryDeep,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardTitle: {
-    fontFamily: FONTS.title,
-    fontSize: 24,
-    color: colors.text,
-    letterSpacing: 0.5,
-  },
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  statusText: {
-    fontFamily: FONTS.medium,
-    fontSize: 13,
-  },
-  details: {
-    gap: 4,
-  },
-  detail: {
-    fontFamily: FONTS.body,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.muted,
-  },
-  actions: {
-    gap: 10,
-  },
-});

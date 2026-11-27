@@ -1,6 +1,11 @@
-// Boton "Continuar con Google" con el estilo de las pantallas de autenticacion
+﻿// componente de boton para iniciar sesion con google
+// permite autenticar al usuario mediante google y muestra un indicador durante el proceso
+
+import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 import { useGoogleLogin } from '../hooks/useGoogleLogin';
 
 type Props = {
@@ -8,7 +13,12 @@ type Props = {
   disabled?: boolean;
 };
 
-export default function GoogleButton({ onSuccess, disabled = false }: Props) {
+export default function GoogleButton({
+  onSuccess,
+  disabled = false,
+}: Props) {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { loading, signIn } = useGoogleLogin(onSuccess);
 
   return (
@@ -20,7 +30,7 @@ export default function GoogleButton({ onSuccess, disabled = false }: Props) {
       accessibilityLabel="Continuar con Google"
     >
       {loading ? (
-        <ActivityIndicator color="#E9DDD3" />
+        <ActivityIndicator color={colors.primary} />
       ) : (
         <>
           <Text style={styles.icon}>G</Text>
@@ -31,31 +41,36 @@ export default function GoogleButton({ onSuccess, disabled = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    width: '100%',
-    marginTop: 14,
-    paddingVertical: 13,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: '#AA033085',
-    backgroundColor: '#260A132F',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  icon: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#E9DDD3',
-  },
-  text: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 20,
-    color: '#E9DDD3',
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    button: {
+      width: '100%',
+      marginTop: 14,
+      paddingVertical: 13,
+      borderRadius: 13,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+    },
+
+    disabled: {
+      opacity: 0.6,
+    },
+
+    icon: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: colors.primary,
+    },
+
+    text: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 20,
+      color: colors.text,
+    },
+  });
+}

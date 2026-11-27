@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import * as Notifications from 'expo-notifications';
@@ -20,6 +20,7 @@ import IntegrationsScreen from '../features/integrations/screens/IntegrationsScr
 import TaskDetailScreen from '../features/tasks/screens/TaskDetailScreen';
 import NotificationsScreen from '../features/notifications/screens/NotificationsScreen';
 import ProfileScreen from '../features/profile/screens/ProfileScreen';
+import AppearanceScreen from '../features/profile/screens/AppearanceScreen';
 import type { Subject } from '../features/subjects/types';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { navigationRef } from './navigationRef';
@@ -42,6 +43,7 @@ export type RootStackParamList = {
   TaskDetail: { taskId: string };
   Notifications: undefined;
   Profile: undefined;
+  Appearance: undefined;
   StudyMethods: undefined;
   StudyMethodDetail: { methodId: string };
   AddTask: {
@@ -52,14 +54,14 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-// Pantallas que se pueden ver sin sesión
+// Pantallas que se pueden ver sin sesiÃ³n
 const AUTH_ROUTES: (keyof RootStackParamList)[] = ['Welcome', 'Login', 'Register'];
 
 export default function AppNavigator() {
-  // Sesión de Firebase: decide la pantalla inicial y detecta cuando se cierra
+  // SesiÃ³n de Firebase: decide la pantalla inicial y detecta cuando se cierra
   const { user, initializing } = useAuth();
 
-  // Si la sesión termina (logout o sesión revocada) estando dentro de la app,
+  // Si la sesiÃ³n termina (logout o sesiÃ³n revocada) estando dentro de la app,
   // se vuelve a la bienvenida. El login sigue navegando como antes (onLoginSuccess).
   useEffect(() => {
     if (initializing || user || !navigationRef.isReady()) return;
@@ -69,7 +71,7 @@ export default function AppNavigator() {
     }
   }, [user, initializing]);
 
-  // Con sesión: pide permiso de notificaciones (solo la primera vez) y registra el
+  // Con sesiÃ³n: pide permiso de notificaciones (solo la primera vez) y registra el
   // dispositivo en el backend para recibir push
   useEffect(() => {
     if (!user) return;
@@ -80,8 +82,8 @@ export default function AppNavigator() {
       .catch((error) => console.warn('[push] No se pudo registrar el dispositivo:', error));
   }, [user]);
 
-  // Toque en una notificación (con la app abierta, en segundo plano o cerrada).
-  // Se espera a que la navegación esté lista y haya sesión antes de abrir la pantalla.
+  // Toque en una notificaciÃ³n (con la app abierta, en segundo plano o cerrada).
+  // Se espera a que la navegaciÃ³n estÃ© lista y haya sesiÃ³n antes de abrir la pantalla.
   const [navigationReady, setNavigationReady] = useState(false);
   const lastNotificationResponse = Notifications.useLastNotificationResponse();
 
@@ -103,7 +105,7 @@ export default function AppNavigator() {
   return (
     <NavigationContainer ref={navigationRef} onReady={() => setNavigationReady(true)}>
       <Stack.Navigator
-        // Solo se lee al montar: con sesión guardada se entra directo al Home
+        // Solo se lee al montar: con sesiÃ³n guardada se entra directo al Home
         initialRouteName={user ? 'Home' : 'Welcome'}
         screenOptions={{ headerShown: false }}
       >
@@ -148,9 +150,12 @@ export default function AppNavigator() {
         <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
+        <Stack.Screen name="Appearance" component={AppearanceScreen} />
         <Stack.Screen name="StudyMethods" component={StudyMethodsScreen} />
         <Stack.Screen name="StudyMethodDetail" component={StudyMethodDetailScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
 }
+
+

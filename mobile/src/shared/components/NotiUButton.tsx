@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -9,7 +9,8 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { Lucide } from "@react-native-vector-icons/lucide";
 
-import { colors, borderRadius } from "../../config/theme";
+import { borderRadius } from "../../config/theme";
+import { useAppTheme } from "../../core/theme/ThemeProvider";
 import { FONTS } from "../../core/theme/fonts";
 
 type IconName = React.ComponentProps<typeof Lucide>["name"];
@@ -17,14 +18,12 @@ type IconName = React.ComponentProps<typeof Lucide>["name"];
 interface NotiUButtonProps {
   title: string;
   onPress: () => void;
-  // Opcionales (los usos anteriores siguen funcionando igual)
   loading?: boolean;
   disabled?: boolean;
   variant?: "primary" | "outline";
   icon?: IconName;
 }
 
-// Botón de NotiU: degradado vino (primary) o con borde (outline)
 export default function NotiUButton({
   title,
   onPress,
@@ -33,14 +32,35 @@ export default function NotiUButton({
   variant = "primary",
   icon,
 }: NotiUButtonProps) {
+  const { colors } = useAppTheme();
   const inactive = disabled || loading;
 
+  const buttonTextColor = colors.white;
+
   const content = loading ? (
-    <ActivityIndicator color={colors.text} />
+    <ActivityIndicator
+      color={variant === "primary" ? buttonTextColor : colors.primary}
+    />
   ) : (
     <View style={styles.row}>
-      {icon ? <Lucide name={icon} size={18} color={colors.text} /> : null}
-      <Text style={styles.text}>{title}</Text>
+      {icon ? (
+        <Lucide
+          name={icon}
+          size={18}
+          color={variant === "primary" ? buttonTextColor : colors.text}
+        />
+      ) : null}
+      <Text
+        style={[
+          styles.text,
+          {
+            color:
+              variant === "primary" ? buttonTextColor : colors.text,
+          },
+        ]}
+      >
+        {title}
+      </Text>
     </View>
   );
 
@@ -55,7 +75,7 @@ export default function NotiUButton({
     >
       {variant === "primary" ? (
         <LinearGradient
-          colors={[colors.primary, colors.primaryDark, colors.surfaceDark]}
+          colors={[colors.primary, colors.primaryDeep]}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
           style={styles.button}
@@ -63,7 +83,15 @@ export default function NotiUButton({
           {content}
         </LinearGradient>
       ) : (
-        <View style={[styles.button, styles.outline]}>{content}</View>
+        <View
+          style={[
+            styles.button,
+            styles.outline,
+            { borderColor: colors.primary },
+          ]}
+        >
+          {content}
+        </View>
       )}
     </Pressable>
   );
@@ -86,7 +114,6 @@ const styles = StyleSheet.create({
   },
   outline: {
     borderWidth: 1,
-    borderColor: colors.primary,
     borderRadius: borderRadius.md,
   },
   row: {
@@ -97,7 +124,6 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: FONTS.title,
     fontSize: 20,
-    color: colors.text,
     letterSpacing: 0.5,
   },
 });

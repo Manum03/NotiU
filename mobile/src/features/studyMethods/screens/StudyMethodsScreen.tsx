@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React, { useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   FlatList,
@@ -14,20 +14,13 @@ import { Lucide } from '@react-native-vector-icons/lucide';
 
 import type { RootStackParamList } from '../../../navigation/AppNavigator';
 import { FONTS } from '../../../core/theme/fonts';
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 import BottomNavigation from '../../home/components/BottomNavigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'StudyMethods'>;
 
-const COLORS = {
-  background: '#10060A',
-  card: '#3A101D',
-  wine: '#4E021A',
-  brightWine: '#AA0330',
-  text: '#E9DDD3',
-  muted: '#C9B8B1',
-  soft: '#80666C',
-  border: '#743047',
-};
+
 
 const METHODS = [
   {
@@ -81,6 +74,21 @@ const METHODS = [
 ];
 
 export default function StudyMethodsScreen({ navigation }: Props) {
+  const { colors } = useAppTheme();
+  const isDarkTheme = colors.background.toUpperCase() === '#10060A';
+
+  const COLORS = {
+    background: colors.background,
+    card: isDarkTheme ? colors.surfaceDark : '#FCE5E8',
+    wine: isDarkTheme ? colors.primaryDark : '#F8DCE2',
+    brightWine: colors.primary,
+    text: colors.text,
+    muted: colors.muted,
+    soft: colors.soft,
+    border: colors.border,
+  };
+
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.container}>
       <FlatList
@@ -109,7 +117,7 @@ export default function StudyMethodsScreen({ navigation }: Props) {
 
             <View style={styles.intro}>
               <View style={styles.introIcon}>
-                <Lucide name="lightbulb" size={22} color={COLORS.brightWine} />
+                <Lucide name="lightbulb" size={22} color={isDarkTheme ? COLORS.brightWine : "#800427"} />
               </View>
 
               <View style={styles.introText}>
@@ -137,7 +145,18 @@ export default function StudyMethodsScreen({ navigation }: Props) {
             }
           >
             <LinearGradient
-              colors={['#4E021A', '#350D1B', '#260A13']}
+              colors={isDarkTheme
+                ? [colors.surfaceDark, colors.surface, colors.surfaceDark]
+                : [
+                    ['#FFF0F2', '#FCE5E8', '#F8D1D9'],
+                    ['#FFF0EC', '#FBE3DC', '#F5D2C9'],
+                    ['#F9F0F5', '#F2E2EB', '#EBD2E0'],
+                    ['#F1EFFA', '#E8E4F4', '#DCD7EC'],
+                    ['#FCEEF1', '#F6DCE4', '#EFCBD8'],
+                    ['#F7EFF8', '#EDE0F0', '#E2D1E8'],
+                    ['#FFF1ED', '#F9E1D8', '#F1D0C5'],
+                    ['#F4EFF8', '#E9E1F1', '#DCD0E8'],
+                  ][index]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.cardGradient}
@@ -168,7 +187,7 @@ export default function StudyMethodsScreen({ navigation }: Props) {
                   <Lucide
                     name="arrow-right"
                     size={17}
-                    color="#AA0330"
+                    color={COLORS.brightWine}
                   />
                 </View>
               </View>
@@ -187,7 +206,20 @@ export default function StudyMethodsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  const isDarkTheme = colors.background.toUpperCase() === '#10060A';
+  const COLORS = {
+    background: colors.background,
+    card: isDarkTheme ? colors.surfaceDark : '#FCE5E8',
+    wine: isDarkTheme ? colors.primaryDark : '#F8DCE2',
+    brightWine: colors.primary,
+    text: colors.text,
+    muted: colors.muted,
+    soft: colors.soft,
+    border: colors.border,
+  };
+
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -242,7 +274,9 @@ const styles = StyleSheet.create({
     width: 43,
     height: 43,
     borderRadius: 14,
-    backgroundColor: COLORS.wine,
+    backgroundColor: isDarkTheme ? COLORS.wine : '#F3C1CF',
+    borderWidth: isDarkTheme ? 0 : 1,
+    borderColor: isDarkTheme ? 'transparent' : '#D98A9F',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 13,
@@ -284,10 +318,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 19,
     borderWidth: 1,
-    borderColor: '#743047',
+    borderColor: COLORS.border,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 7 },
-    shadowOpacity: 0.25,
+    shadowOpacity: isDarkTheme ? 0.25 : 0.09,
     shadowRadius: 12,
     elevation: 5,
   },
@@ -319,21 +353,21 @@ const styles = StyleSheet.create({
   },
   methodNumber: {
     alignSelf: 'flex-start',
-    color: '#AA0330',
+    color: COLORS.brightWine,
     fontFamily: FONTS.bodyBold,
     fontSize: 10,
     letterSpacing: 1.5,
     marginLeft: 7,
   },
   methodName: {
-    color: '#E9DDD3',
+    color: COLORS.text,
     fontFamily: FONTS.title,
     fontSize: 20,
     letterSpacing: 0.3,
     marginBottom: 5,
   },
   methodDescription: {
-    color: '#C9B8B1',
+    color: COLORS.muted,
     fontFamily: FONTS.body,
     fontSize: 10,
     lineHeight: 14,
@@ -343,14 +377,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: '#572033',
+    borderTopColor: COLORS.border,
     paddingTop: 10,
     marginTop: 11,
   },
   exploreText: {
-    color: '#AA0330',
+    color: COLORS.brightWine,
     fontFamily: FONTS.bodyBold,
     fontSize: 9,
     letterSpacing: 0.8,
   },
-});
+  });
+}
+
+
+
+

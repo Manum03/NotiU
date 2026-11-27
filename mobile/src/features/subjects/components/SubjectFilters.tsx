@@ -1,9 +1,10 @@
-
-import React from 'react';
+﻿import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { FONTS } from '../../../core/theme/fonts';
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 import {
-  COLORS,
   PRIORITY_LABEL,
   Subject,
   SubjectPriority,
@@ -35,11 +36,38 @@ const PRIORITIES: SubjectPriority[] = [
   'baja',
   'sin_fecha',
 ];
+
 const PRIORITY_TONES: Record<SubjectPriority, string> = {
   alta: '#e0a2b0',
   media: '#ebb68d',
   baja: '#b5d3a3',
   sin_fecha: '#bfa6db',
+};
+
+const LIGHT_PRIORITY_TONES: Record<
+  SubjectPriority,
+  { accent: string; background: string; text: string }
+> = {
+  alta: {
+    accent: '#C21845',
+    background: '#F2B8C7',
+    text: '#3D0718',
+  },
+  media: {
+    accent: '#B85B24',
+    background: '#F3C49F',
+    text: '#48200D',
+  },
+  baja: {
+    accent: '#477A3D',
+    background: '#C3E0B9',
+    text: '#19351B',
+  },
+  sin_fecha: {
+    accent: '#765092',
+    background: '#D8C1E8',
+    text: '#32153F',
+  },
 };
 
 export default function SubjectFilters({
@@ -50,6 +78,14 @@ export default function SubjectFilters({
   onPriorityChange,
   onClear,
 }: Props) {
+  const { colors, mode } = useAppTheme();
+  const isLight = mode === 'light';
+
+  const styles = useMemo(
+    () => createStyles(colors, isLight),
+    [colors, isLight],
+  );
+
   const countFor = (value: StatusFilter) =>
     value === 'todas'
       ? subjects.length
@@ -102,41 +138,58 @@ export default function SubjectFilters({
 
       <View style={styles.grid}>
         {PRIORITIES.map(value => {
-  const active = priority === value;
-  const color = PRIORITY_TONES[value];
+          const active = priority === value;
+          const darkColor = PRIORITY_TONES[value];
+          const lightTone = LIGHT_PRIORITY_TONES[value];
 
-  return (
-    <Pressable
-      key={value}
-      onPress={() =>
-        onPriorityChange(active ? null : value)
-      }
-      style={[
-        styles.priorityChip,
-        {
-          borderColor: color,
-          backgroundColor: active ? `${color}25` : '#260A13',
-        },
-      ]}
-    >
-      <View
-        style={[
-          styles.priorityDot,
-          { backgroundColor: color },
-        ]}
-      />
+          const accent = isLight ? lightTone.accent : darkColor;
+          const background = isLight
+            ? active
+              ? lightTone.accent
+              : lightTone.background
+            : active
+              ? `${darkColor}35`
+              : colors.surfaceDark;
 
-      <Text
-        style={[
-          styles.priorityText,
-          { color },
-        ]}
-      >
-        {PRIORITY_LABEL[value]}
-      </Text>
-    </Pressable>
-  );
-})}
+          const textColor = isLight
+            ? active
+              ? '#FFFFFF'
+              : lightTone.text
+            : darkColor;
+
+          return (
+            <Pressable
+              key={value}
+              onPress={() => onPriorityChange(active ? null : value)}
+              style={[
+                styles.priorityChip,
+                {
+                  borderColor: accent,
+                  backgroundColor: background,
+                  borderWidth: active ? 2.5 : 2,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.priorityDot,
+                  {
+                    backgroundColor: active ? '#FFFFFF' : accent,
+                  },
+                ]}
+              />
+
+              <Text
+                style={[
+                  styles.priorityText,
+                  { color: textColor },
+                ]}
+              >
+                {PRIORITY_LABEL[value]}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       {hasActiveFilters && (
@@ -151,121 +204,124 @@ export default function SubjectFilters({
   );
 }
 
-const styles = StyleSheet.create({
-  panel: {
-    backgroundColor: '#1D0A12',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#572033',
-    padding: 15,
-    marginBottom: 18,
-  },
+function createStyles(colors: ThemeColors, isLight: boolean) {
+  return StyleSheet.create({
+    panel: {
+      backgroundColor: colors.surface,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 15,
+      marginBottom: 18,
+    },
 
-  title: {
-    color: COLORS.text,
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 22,
-    letterSpacing: 1,
-    textAlign: 'center',
-    marginBottom: 5,
-  },
+    title: {
+      color: colors.text,
+      fontFamily: FONTS.title,
+      fontSize: 22,
+      letterSpacing: 1,
+      textAlign: 'center',
+      marginBottom: 5,
+    },
 
-  subtitle: {
-    color: COLORS.brightWine,
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 14,
-    letterSpacing: 0.8,
-    marginTop: 13,
-    marginBottom: 9,
-  },
+    subtitle: {
+      color: colors.primary,
+      fontFamily: FONTS.title,
+      fontSize: 14,
+      letterSpacing: 0.8,
+      marginTop: 13,
+      marginBottom: 9,
+    },
 
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 9,
-  },
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      rowGap: 9,
+    },
 
-  statusChip: {
-    width: '48%',
-    minHeight: 42,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: '#310B19',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+    statusChip: {
+      width: '48%',
+      minHeight: 46,
+      paddingHorizontal: 11,
+      paddingVertical: 9,
+      borderRadius: 11,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceDark,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
 
-  statusChipActive: {
-    backgroundColor: '#800427',
-    borderColor: '#AA0330',
-  },
+    statusChipActive: {
+      backgroundColor: colors.primaryDark,
+      borderColor: colors.primary,
+    },
 
-  statusText: {
-    color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: '700',
-  },
+    statusText: {
+      color: colors.muted,
+      fontSize: 12,
+      fontWeight: '700',
+    },
 
-  count: {
-    color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: '800',
-  },
+    count: {
+      color: colors.muted,
+      fontSize: 12,
+      fontWeight: '900',
+    },
 
-  activeText: {
-    color: COLORS.white,
-  },
+    activeText: {
+      color: colors.white,
+    },
 
-  priorityChip: {
-    width: '48%',
-    minHeight: 40,
-    paddingHorizontal: 6,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#572033',
-    backgroundColor: '#260A13',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
+    priorityChip: {
+      width: '48%',
+      minHeight: 46,
+      paddingHorizontal: 11,
+      paddingVertical: 8,
+      borderRadius: 10,
+      borderWidth: 1,
+      backgroundColor: colors.surfaceDark,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+    },
 
-  priorityDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#AA6680',
-  },
+    priorityDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+    },
 
-  priorityText: {
-    flex: 1,
-    flexShrink: 1,
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#D9C2CC',
-    textAlign: 'center',
-  },
+    priorityText: {
+      flex: 1,
+      flexShrink: 1,
+      fontSize: 10,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
 
-  clearButton: {
-    alignSelf: 'center',
-    marginTop: 17,
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: '#800427',
-    borderWidth: 1,
-    borderColor: '#AA0330',
-  },
+    clearButton: {
+      alignSelf: 'center',
+      marginTop: 17,
+      paddingHorizontal: 18,
+      paddingVertical: 9,
+      borderRadius: 10,
+      backgroundColor: colors.primaryDark,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
 
-  clearText: {
-    color: COLORS.white,
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 14,
-    letterSpacing: 1,
-  },
-});
+    clearText: {
+      color: colors.white,
+      fontFamily: FONTS.title,
+      fontSize: 14,
+      letterSpacing: 1,
+    },
+  });
+}
+
+
+
+

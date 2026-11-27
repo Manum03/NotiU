@@ -1,5 +1,5 @@
-
-import React, { useEffect, useRef, useState } from 'react';
+﻿
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {ActivityIndicator, Alert,KeyboardAvoidingView,Modal, PanResponder, Platform,Pressable, ScrollView,StyleSheet,Switch, Text,TextInput,View,} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -7,11 +7,30 @@ import { Lucide } from '@react-native-vector-icons/lucide';
 
 import type { RootStackParamList } from '../../../navigation/AppNavigator';
 import { FONTS } from '../../../core/theme/fonts';
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 import { apiRequest } from '../../../services/api/api';
 import { getSession } from '../../../services/storage/authStorage';
-import {ACTIVITY_LABEL, ActivityType,COLORS, SubjectPriority,formatLongDate, formatTime,} from '../types';
+import {ACTIVITY_LABEL, ActivityType, SubjectPriority,formatLongDate, formatTime,} from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddSubject'>;
+
+type SubjectScreenColors = ThemeColors & {
+  card: string;
+  wine: string;
+  brightWine: string;
+  darkWine: string;
+};
+
+function getSubjectColors(colors: ThemeColors): SubjectScreenColors {
+  return {
+    ...colors,
+    card: colors.surface,
+    wine: colors.primaryDark,
+    brightWine: colors.primary,
+    darkWine: colors.surfaceDark,
+  };
+}
 
 type SubjectDetail = {
   id: string;
@@ -132,22 +151,26 @@ type ChipProps = {
   onPress: () => void;
 };
 
-function Chip({ label, active, color = COLORS.brightWine, onPress }: ChipProps) {
-  const hasCustomColor = color !== COLORS.brightWine;
+function Chip({ label, active, color, onPress }: ChipProps) {
+  const { colors } = useAppTheme();
+  const COLORS = getSubjectColors(colors);
+  const styles = useMemo(() => createStyles(COLORS), [COLORS]);
+  const chipColor = color ?? COLORS.brightWine;
+  const hasCustomColor = color !== undefined;
 
   const borderColor = hasCustomColor
-    ? color + (active ? 'FF' : '88')
+    ? chipColor + (active ? 'FF' : '88')
     : active
       ? color
       : COLORS.border;
 
   const backgroundColor = active
     ? hasCustomColor ? color : color + '33'
-    : hasCustomColor ? color + '12' : 'transparent';
+    : hasCustomColor ? chipColor + '12' : 'transparent';
 
   const textColor = active
     ? hasCustomColor ? '#18080D' : COLORS.white
-    : hasCustomColor ? color : COLORS.muted;
+    : hasCustomColor ? chipColor : COLORS.muted;
 
   return (
     <Pressable
@@ -176,9 +199,17 @@ function Chip({ label, active, color = COLORS.brightWine, onPress }: ChipProps) 
   );
 }
 // Pantalla de creacion y edicion de materias
-export default function AddSubjectScreen({navigation, route,}: Props) {const [name, setName] = useState('');const [teacher, setTeacher] = useState('');const [code, setCode] = useState(''); const [credits, setCredits] = useState(''); const [semester, setSemester] = useState(''); const [description, setDescription] = useState(''); const [status, setStatus] = useState< 'cursando' | 'pendiente' | 'aprobada'>('cursando');
+export default function AddSubjectScreen({navigation, route,}: Props) {
+  const { colors } = useAppTheme();
+  const COLORS = getSubjectColors(colors);
+  const styles = useMemo(() => createStyles(COLORS), [COLORS]);const [name, setName] = useState('');const [teacher, setTeacher] = useState('');const [code, setCode] = useState(''); const [credits, setCredits] = useState(''); const [semester, setSemester] = useState(''); const [description, setDescription] = useState(''); const [status, setStatus] = useState< 'cursando' | 'pendiente' | 'aprobada'>('cursando');
   
-  const statusTheme = STATUS_TONES[status];
+  const statusTheme = {
+    ...STATUS_TONES[status],
+    background: [COLORS.background, COLORS.card, COLORS.darkWine] as const,
+    card: COLORS.card,
+    border: COLORS.border,
+  };
 
   const [priorityChoice, setPriorityChoice] =useState<SubjectPriority | null>(null);
 
@@ -524,7 +555,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {const [na
     }
   >
     <LinearGradient
-      colors={[...statusTheme.background]}
+      colors={statusTheme.background}
       style={StyleSheet.absoluteFill}
       pointerEvents="none"
     />
@@ -712,12 +743,12 @@ export default function AddSubjectScreen({navigation, route,}: Props) {const [na
             { marginTop: 22 },
           ]}
         >
-          INFORMACIÃ“N DE LA ENTREGA
+          INFORMACIÓN DE LA ENTREGA
         </Text>
 
 <View style={{ marginTop: 14, marginBottom: 18 }}>
         <Text style={[styles.label, { color: statusTheme.accent }]}>
-          DESCRIPCIÃ“N (OPCIONAL)
+          DESCRIPCIÓN (OPCIONAL)
         </Text>
         <TextInput
           style={[
@@ -934,7 +965,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {const [na
                   color="#18080D"
                 />
 
-                <Text style={[styles.buttonText, { color: '#18080D' }]}>
+                <Text style={[styles.buttonText, { color: COLORS.text }]}>
                   {isEditing ? 'GUARDAR CAMBIOS' : 'GUARDAR'}
                 </Text>
               </View>
@@ -1135,7 +1166,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {const [na
                   alignItems: 'center',
                 }}
               >
-                <Text style={{ color: '#18080D', fontSize: 11, fontWeight: '900' }}>
+                <Text style={{ color: COLORS.text, fontSize: 11, fontWeight: '900' }}>
                   HOY
                 </Text>
               </Pressable>
@@ -1189,7 +1220,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {const [na
               <Pressable
                 onPress={() => setTimeMode('hour')}
                 style={{
-                  backgroundColor: timeMode === 'hour' ? statusTheme.accent : '#1B0B11',
+                  backgroundColor: timeMode === 'hour' ? statusTheme.accent : COLORS.darkWine,
                   borderRadius: 12,
                   paddingHorizontal: 17,
                   paddingVertical: 11,
@@ -1205,7 +1236,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {const [na
               <Pressable
                 onPress={() => setTimeMode('minute')}
                 style={{
-                  backgroundColor: timeMode === 'minute' ? statusTheme.accent : '#1B0B11',
+                  backgroundColor: timeMode === 'minute' ? statusTheme.accent : COLORS.darkWine,
                   borderRadius: 12,
                   paddingHorizontal: 17,
                   paddingVertical: 11,
@@ -1225,7 +1256,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {const [na
                       paddingHorizontal: 10,
                       paddingVertical: 7,
                       borderRadius: 8,
-                      backgroundColor: period === value ? statusTheme.accent : '#1B0B11',
+                      backgroundColor: period === value ? statusTheme.accent : COLORS.darkWine,
                     }}
                   >
                     <Text style={{ color: period === value ? '#18080D' : COLORS.muted, fontSize: 10, fontWeight: '900' }}>
@@ -1242,7 +1273,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {const [na
                 width: 260,
                 height: 260,
                 borderRadius: 130,
-                backgroundColor: '#1B0B11',
+                backgroundColor: COLORS.darkWine,
                 borderWidth: 1,
                 borderColor: statusTheme.border,
                 alignItems: 'center',
@@ -1367,7 +1398,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {const [na
                   alignItems: 'center',
                 }}
               >
-                <Text style={{ color: '#18080D', fontSize: 11, fontWeight: '900' }}>
+                <Text style={{ color: COLORS.text, fontSize: 11, fontWeight: '900' }}>
                   CONFIRMAR
                 </Text>
               </Pressable>
@@ -1379,7 +1410,8 @@ export default function AddSubjectScreen({navigation, route,}: Props) {const [na
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(COLORS: SubjectScreenColors) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -1412,7 +1444,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     borderColor: COLORS.brightWine,
-    backgroundColor: '#310B19',
+    backgroundColor: COLORS.card,
     marginBottom: 18,
   },
 
@@ -1632,5 +1664,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1,
   },
-});
+  });
+}
+
+
+
+
 

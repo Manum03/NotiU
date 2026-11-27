@@ -1,4 +1,5 @@
-import { useState } from 'react';
+﻿
+import { useMemo, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Lucide } from '@react-native-vector-icons/lucide';
 
@@ -21,13 +22,15 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
-// inicio de sesion con firebase (la sesion queda guardada automaticamente)
 import {
   getAuthErrorMessage,
   loginWithEmail,
   sendPasswordReset,
 } from '../../../services/auth/authService';
+
 import GoogleButton from '../components/GoogleButton';
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 
 type Props = {
   onBack: () => void;
@@ -40,19 +43,27 @@ export default function LoginScreen({
   onRegister,
   onLoginSuccess,
 }: Props) {
+  const { colors, mode } = useAppTheme();
+  const isLight = mode === 'light';
+
+  const styles = useMemo(
+    () => createStyles(colors, isLight),
+    [colors, isLight],
+  );
+
+  const gradientColors: [string, string, string] = isLight
+    ? ['#DB324C', '#AA0330', '#260A13']
+    : [colors.primary, colors.primaryDark, colors.surfaceDark];
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
-  // evita varios intentos simultaneos
   const [loading, setLoading] = useState(false);
 
-  // controla el inicio de sesion
   const handleLogin = async () => {
-    // que no haya campos vacios
     if (!email.trim() || !password.trim()) {
       Alert.alert(
         'Campos incompletos',
-        'Por favor, completa tu correo electrónico y contraseña.'
+        'Por favor, completa tu correo electrónico y contraseña.',
       );
       return;
     }
@@ -60,68 +71,84 @@ export default function LoginScreen({
     try {
       setLoading(true);
 
-      // firebase valida el correo y la contrasena; luego el backend confirma
-      // la sesion con get /auth/me (y crea el usuario la primera vez)
       await loginWithEmail(email.trim().toLowerCase(), password);
 
-      // pasa al home solo despues de iniciar sesion
       onLoginSuccess();
     } catch (error: unknown) {
       console.error('Error al iniciar sesión:', error);
 
-      Alert.alert('No se pudo iniciar sesión', getAuthErrorMessage(error));
+      Alert.alert(
+        'No se pudo iniciar sesión',
+        getAuthErrorMessage(error),
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  // envia el correo para recuperar la contrasena
   const handleForgotPassword = async () => {
     if (!email.trim()) {
       Alert.alert(
         'Escribe tu correo',
-        'Ingresa tu correo electrónico arriba y vuelve a tocar "¿Olvidaste tu contraseña?".'
+        'Ingresa tu correo electrónico arriba y vuelve a tocar "¿Olvidaste tu contraseña?".',
       );
       return;
     }
 
     try {
       await sendPasswordReset(email.trim().toLowerCase());
+
       Alert.alert(
         'Revisa tu correo',
-        'Si existe una cuenta con ese correo, te enviamos un enlace para cambiar la contraseña.'
+        'Si existe una cuenta con ese correo, te enviamos un enlace para cambiar la contraseña.',
       );
     } catch (error: unknown) {
-      Alert.alert('No se pudo enviar el correo', getAuthErrorMessage(error));
+      Alert.alert(
+        'No se pudo enviar el correo',
+        getAuthErrorMessage(error),
+      );
     }
   };
 
   return (
     <View style={styles.container}>
-      {/* resplandor circular */}
       <View style={styles.glowContainer} pointerEvents="none">
         <Svg width={650} height={650} viewBox="0 0 650 650">
           <Defs>
             <RadialGradient id="loginGlow" cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor="#AA0330" stopOpacity="0.8" />
-              <Stop offset="35%" stopColor="#800427" stopOpacity="0.5" />
-              <Stop offset="70%" stopColor="#4E021A" stopOpacity="0.22" />
-              <Stop offset="100%" stopColor="#10060A" stopOpacity="0" />
+              <Stop
+                offset="0%"
+                stopColor={colors.primary}
+                stopOpacity={isLight ? '0.24' : '0.8'}
+              />
+              <Stop
+                offset="35%"
+                stopColor={colors.primaryDark}
+                stopOpacity={isLight ? '0.16' : '0.5'}
+              />
+              <Stop
+                offset="70%"
+                stopColor={colors.primaryDeep}
+                stopOpacity={isLight ? '0.08' : '0.22'}
+              />
+              <Stop
+                offset="100%"
+                stopColor={colors.background}
+                stopOpacity="0"
+              />
             </RadialGradient>
           </Defs>
 
-          <Circle
-            cx="325"
-            cy="325"
-            r="325"
-            fill="url(#loginGlow)"
-          />
+          <Circle cx="325" cy="325" r="325" fill="url(#loginGlow)" />
         </Svg>
       </View>
 
-      {/* boton volver */}
-      <Pressable onPress={onBack} style={styles.backButton}>
-        <Lucide name="arrow-left" size={21} color="#E9DDD3" />
+      <Pressable
+        onPress={onBack}
+        style={styles.backButton}
+        accessibilityLabel="Volver"
+      >
+        <Lucide name="arrow-left" size={21} color={colors.text} />
       </Pressable>
 
       <ScrollView
@@ -129,57 +156,81 @@ export default function LoginScreen({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* logo */}
         <Image
           source={require('../../../assets/images/logonotiU.png')}
           style={styles.logo}
           resizeMode="contain"
         />
 
-        {/* nombre */}
         <Text style={styles.brand}>
-          Noti<Text style={{ color: '#AA0330' }}>U</Text>
+          Noti<Text style={styles.brandAccent}>U</Text>
         </Text>
 
-        <Text style={styles.title}>inicia sesión</Text>
+        <View style={styles.heading}>
+          <Text style={styles.eyebrow}>TU ESPACIO ACADÉMICO</Text>
 
-        <Text style={styles.subtitle}>Para continuar.</Text>
+          <Text style={styles.title}>INICIA SESIÓN</Text>
 
-        {/* formulario */}
+          <Text style={styles.subtitle}>
+            Nos alegra tenerte de vuelta.
+          </Text>
+        </View>
+
         <View style={styles.form}>
-          <Text style={styles.label}>Correo electrónico</Text>
-          <TextInput
-            placeholder="Ejemplo@correo.com"
-            placeholderTextColor="#9C777D"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            editable={!loading}
-          />
+          <Text style={styles.label}>CORREO ELECTRÓNICO</Text>
 
-          <Text style={styles.label}>Contraseña</Text>
-          <TextInput
-            placeholder="Mínimo 8 caracteres"
-            placeholderTextColor="#9C777D"
-            secureTextEntry
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-            editable={!loading}
-          />
+          <View style={styles.inputContainer}>
+            <Lucide
+              name="mail"
+              size={18}
+              color={colors.soft}
+            />
 
-          {/* recuperar contrasena */}
-          <Pressable onPress={handleForgotPassword} disabled={loading}>
-            <Text style={[styles.link, { alignSelf: 'flex-end' }]}>
+            <TextInput
+              placeholder="Ejemplo@correo.com"
+              placeholderTextColor={colors.soft}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={styles.input}
+              value={email}
+              onChangeText={setEmail}
+              editable={!loading}
+            />
+          </View>
+
+          <Text style={styles.label}>CONTRASEÑA</Text>
+
+          <View style={styles.inputContainer}>
+            <Lucide
+              name="lock-keyhole"
+              size={18}
+              color={colors.soft}
+            />
+
+            <TextInput
+              placeholder="Ingresa tu contraseña"
+              placeholderTextColor={colors.soft}
+              secureTextEntry
+              autoCapitalize="none"
+              style={styles.input}
+              value={password}
+              onChangeText={setPassword}
+              editable={!loading}
+            />
+          </View>
+
+          <Pressable
+            onPress={handleForgotPassword}
+            disabled={loading}
+            style={styles.forgotButton}
+          >
+            <Text style={styles.link}>
               ¿Olvidaste tu contraseña?
             </Text>
           </Pressable>
         </View>
 
-        {/* boton iniciar sesion */}
         <Pressable
           style={[
             styles.buttonWrapper,
@@ -189,7 +240,7 @@ export default function LoginScreen({
           disabled={loading}
         >
           <LinearGradient
-            colors={['#AA0330', '#800427', '#260A13']}
+            colors={gradientColors}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={styles.button}
@@ -197,164 +248,266 @@ export default function LoginScreen({
             {loading ? (
               <ActivityIndicator color="#E9DDD3" />
             ) : (
-              <Text style={styles.buttonText}>iniciar sesión</Text>
+              <>
+                <Text style={styles.buttonText}>
+                  INICIAR SESIÓN
+                </Text>
+                <Lucide
+                  name="arrow-right"
+                  size={18}
+                  color="#E9DDD3"
+                />
+              </>
             )}
           </LinearGradient>
         </Pressable>
 
-        {/* continuar con google (necesita development build) */}
-        <GoogleButton onSuccess={onLoginSuccess} disabled={loading} />
+        <View style={styles.separator}>
+          <View style={styles.separatorLine} />
+          <Text style={styles.separatorText}>O CONTINÚA CON</Text>
+          <View style={styles.separatorLine} />
+        </View>
 
-        {/* registro */}
+        <View style={styles.googleContainer}>
+          <GoogleButton
+            onSuccess={onLoginSuccess}
+            disabled={loading}
+          />
+        </View>
+
         <View style={styles.footer}>
           <Text style={styles.footerText}>
             ¿Aún no tienes una cuenta?
           </Text>
 
-          <Pressable onPress={onRegister} disabled={loading}>
+          <Pressable
+            onPress={onRegister}
+            disabled={loading}
+          >
             <Text style={styles.link}>Crear cuenta</Text>
           </Pressable>
         </View>
+
+        <Text style={styles.footerBrand}>
+          ORGANIZA. APRENDE. AVANZA.
+        </Text>
       </ScrollView>
     </View>
   );
 }
 
-// estilos
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#10060A',
-  },
+function createStyles(colors: ThemeColors, isLight: boolean) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  glowContainer: {
-    position: 'absolute',
-    bottom: -330,
-    left: '50%',
-    marginLeft: -325,
-    width: 650,
-    height: 650,
-  },
+    glowContainer: {
+      position: 'absolute',
+      bottom: -330,
+      left: '50%',
+      marginLeft: -325,
+      width: 650,
+      height: 650,
+    },
 
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 30,
-    paddingTop: 75,
-    paddingBottom: 40,
-  },
+    content: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: 30,
+      paddingTop: 85,
+      paddingBottom: 35,
+    },
 
-  backButton: {
-    position: 'absolute',
-    top: 65,
-    left: 32,
-    zIndex: 10,
-    elevation: 10,
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: 'rgba(43, 17, 21, 0.90)',
-    borderWidth: 1,
-    borderColor: '#AA0330',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+    backButton: {
+      position: 'absolute',
+      top: 55,
+      left: 25,
+      zIndex: 10,
+      elevation: 10,
+      width: 43,
+      height: 43,
+      borderRadius: 14,
+      backgroundColor: colors.surfaceDark,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  logo: {
-    width: 150,
-    height: 150,
-    marginBottom: -5,
-  },
+    logo: {
+      width: 135,
+      height: 135,
+      marginBottom: -3,
+    },
 
-  brand: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 48,
-    color: '#E9DDD3',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
+    brand: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 49,
+      color: colors.text,
+      textAlign: 'center',
+      marginBottom: 16,
+      letterSpacing: 1,
+    },
 
-  title: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 39,
-    color: '#E9DDD3',
-    textAlign: 'center',
-  },
+    brandAccent: {
+      color: colors.primary,
+    },
 
-  subtitle: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 14,
-    color: '#C9B8B1',
-    textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 30,
-  },
+    heading: {
+      width: '100%',
+      alignItems: 'center',
+      marginBottom: 27,
+    },
 
-  form: {
-    width: '100%',
-    gap: 10,
-  },
+    eyebrow: {
+      fontFamily: 'Roboto_700Bold',
+      fontSize: 9,
+      letterSpacing: 1.8,
+      color: colors.primary,
+      marginBottom: 8,
+    },
 
-  label: {
-    fontFamily: 'Roboto_400Regular',
-    color: '#E9DDD3',
-    fontSize: 13,
-    marginTop: 8,
-  },
+    title: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 36,
+      color: colors.text,
+      textAlign: 'center',
+      letterSpacing: 0.6,
+    },
 
-  input: {
-    backgroundColor: 'rgba(43, 17, 21, 0.75)',
-    borderWidth: 1,
-    borderColor: 'rgba(170, 3, 48, 0.5)',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    color: '#E9DDD3',
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 13,
-  },
+    subtitle: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 13,
+      color: colors.muted,
+      textAlign: 'center',
+      marginTop: 6,
+    },
 
-  buttonWrapper: {
-    width: '100%',
-    marginTop: 30,
-    borderRadius: 13,
-    overflow: 'hidden',
-  },
+    form: {
+      width: '100%',
+      gap: 10,
+    },
 
-  buttonDisabled: {
-    opacity: 0.6,
-  },
+    label: {
+      fontFamily: 'Roboto_700Bold',
+      color: colors.text,
+      fontSize: 10,
+      letterSpacing: 0.8,
+      marginTop: 7,
+      marginBottom: 1,
+    },
 
-  button: {
-    paddingVertical: 15,
-    alignItems: 'center',
-  },
+    inputContainer: {
+      minHeight: 51,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 11,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+    },
 
-  buttonText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 21,
-    color: '#E9DDD3',
-  },
+    input: {
+      flex: 1,
+      minWidth: 0,
+      paddingVertical: 13,
+      color: colors.text,
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 13,
+    },
 
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    gap: 5,
-    marginTop: 25,
-  },
+    forgotButton: {
+      alignSelf: 'flex-end',
+      paddingVertical: 7,
+    },
 
-  footerText: {
-    color: '#C9B8B1',
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 12,
-  },
+    buttonWrapper: {
+      width: '100%',
+      marginTop: 23,
+      borderRadius: 13,
+      overflow: 'hidden',
+    },
 
-  link: {
-    color: '#AA0330',
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-});
+    buttonDisabled: {
+      opacity: 0.6,
+    },
+
+    button: {
+      minHeight: 51,
+      paddingHorizontal: 18,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+    },
+
+    buttonText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 21,
+      letterSpacing: 0.7,
+      color: '#E9DDD3',
+    },
+
+    separator: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      width: '100%',
+      marginTop: 27,
+      marginBottom: 21,
+      gap: 13,
+    },
+
+    separatorLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: colors.border,
+      opacity: 0.8,
+    },
+
+    separatorText: {
+      fontFamily: 'Roboto_700Bold',
+      color: colors.muted,
+      fontSize: 9,
+      letterSpacing: 1,
+    },
+
+    googleContainer: {
+      width: '100%',
+      alignItems: 'center',
+    },
+
+    footer: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 6,
+      marginTop: 25,
+    },
+
+    footerText: {
+      color: colors.muted,
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 12,
+    },
+
+    link: {
+      color: colors.primary,
+      fontFamily: 'Roboto_700Bold',
+      fontSize: 12,
+    },
+
+    footerBrand: {
+      marginTop: 27,
+      fontFamily: 'Roboto_700Bold',
+      fontSize: 8,
+      letterSpacing: 1.8,
+      color: isLight ? '#800427' : colors.soft,
+    },
+  });
+}

@@ -1,31 +1,39 @@
-// Encabezado de las pantallas secundarias: botón volver, icono, título y subtítulo
-// (mismo diseño que la pantalla de conectar Moodle).
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Lucide } from '@react-native-vector-icons/lucide';
+﻿import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Lucide } from "@react-native-vector-icons/lucide";
 
-import { colors } from '../../config/theme';
-import { FONTS } from '../../core/theme/fonts';
+import { useAppTheme } from "../../core/theme/ThemeProvider";
+import { FONTS } from "../../core/theme/fonts";
 
-type IconName = React.ComponentProps<typeof Lucide>['name'];
+type IconName = React.ComponentProps<typeof Lucide>["name"];
 
 type Props = {
   title: string;
   subtitle?: string;
   icon: IconName;
   onBack?: () => void;
-  // Elemento opcional a la derecha (p. ej. "Marcar todas como leídas")
   right?: React.ReactNode;
 };
 
-export default function ScreenHeader({ title, subtitle, icon, onBack, right }: Props) {
+export default function ScreenHeader({
+  title,
+  subtitle,
+  icon,
+  onBack,
+  right,
+}: Props) {
+  const { colors } = useAppTheme();
+
   return (
     <View style={styles.container}>
       <View style={styles.topRow}>
         {onBack ? (
           <Pressable
             onPress={onBack}
-            style={styles.backButton}
+            style={[
+              styles.backButton,
+              { backgroundColor: colors.surfaceDark },
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Volver"
           >
@@ -37,34 +45,46 @@ export default function ScreenHeader({ title, subtitle, icon, onBack, right }: P
         {right ?? <View style={styles.placeholder} />}
       </View>
 
-      <View style={styles.icon}>
+      <View
+        style={[
+          styles.icon,
+          { backgroundColor: colors.primaryDeep },
+        ]}
+      >
         <Lucide name={icon} size={26} color={colors.primary} />
       </View>
-      <Text style={styles.title}>{title}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+
+      <Text style={[styles.title, { color: colors.text }]}>
+        {title}
+      </Text>
+
+      {subtitle ? (
+        <Text style={[styles.subtitle, { color: colors.muted }]}>
+          {subtitle}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 22,
   },
   topRow: {
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    alignSelf: "stretch",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 8,
   },
   backButton: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: colors.surfaceDark,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   placeholder: {
     width: 42,
@@ -74,23 +94,20 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 18,
-    backgroundColor: colors.primaryDeep,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 12,
   },
   title: {
     fontFamily: FONTS.title,
     fontSize: 34,
-    color: colors.text,
     letterSpacing: 1,
-    textAlign: 'center',
+    textAlign: "center",
   },
   subtitle: {
     fontFamily: FONTS.body,
     fontSize: 14,
-    color: colors.muted,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 21,
     marginTop: 6,
   },

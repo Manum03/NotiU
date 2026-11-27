@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Modal,
@@ -15,11 +15,25 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 
 import { FONTS } from '../../../core/theme/fonts';
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 import BottomNavigation from '../../home/components/BottomNavigation';
+
+type FlashcardsPalette = {
+  background: string;
+  card: string;
+  wine: string;
+  brightWine: string;
+  text: string;
+  muted: string;
+  soft: string;
+  border: string;
+};
 
 type Props = {
   navigation?: NativeStackNavigationProp<any>;
   embedded?: boolean;
+  palette?: FlashcardsPalette;
 };
 
 type Flashcard = {
@@ -32,19 +46,25 @@ type Flashcard = {
 
 const STORAGE_KEY = '@notiu/flashcards/cards';
 
-const COLORS = {
-  background: '#10060A',
-  card: '#260A13',
-  cardLight: '#3A101D',
-  wine: '#800427',
-  brightWine: '#AA0330',
-  text: '#E9DDD3',
-  muted: '#C9B8B1',
-  soft: '#80666C',
-  border: '#572033',
-};
 
-export default function FlashcardsActivityScreen({ navigation, embedded = false }: Props) {
+
+export default function FlashcardsActivityScreen({ navigation, embedded = false, palette }: Props) {
+  const { colors } = useAppTheme();
+
+  const COLORS = {
+    background: palette?.background ?? colors.background,
+    card: palette?.card ?? colors.surfaceDark,
+    cardLight: palette?.background ?? colors.surface,
+    wine: palette?.wine ?? colors.primaryDark,
+    brightWine: palette?.brightWine ?? colors.primary,
+    text: palette?.text ?? colors.text,
+    muted: palette?.muted ?? colors.muted,
+    soft: palette?.soft ?? colors.soft,
+    border: palette?.border ?? colors.border,
+    danger: colors.danger,
+  };
+
+  const styles = useMemo(() => createStyles(colors, palette), [colors, palette]);
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showReviewOnly, setShowReviewOnly] = useState(false);
@@ -486,7 +506,7 @@ export default function FlashcardsActivityScreen({ navigation, embedded = false 
           style={styles.addButton}
           onPress={() => setIsModalVisible(true)}
         >
-          <Text style={styles.addButtonPlus}>＋</Text>
+          <Text style={styles.addButtonPlus}>+</Text>
           <Text style={styles.addButtonText}>CREAR TARJETA</Text>
         </Pressable>
 
@@ -675,7 +695,21 @@ export default function FlashcardsActivityScreen({ navigation, embedded = false 
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, palette?: FlashcardsPalette) {
+  const COLORS = {
+    background: palette?.background ?? colors.background,
+    card: palette?.card ?? colors.surfaceDark,
+    cardLight: palette?.background ?? colors.surface,
+    wine: palette?.wine ?? colors.primaryDark,
+    brightWine: palette?.brightWine ?? colors.primary,
+    text: palette?.text ?? colors.text,
+    muted: palette?.muted ?? colors.muted,
+    soft: palette?.soft ?? colors.soft,
+    border: palette?.border ?? colors.border,
+    danger: colors.danger,
+  };
+
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -833,17 +867,17 @@ const styles = StyleSheet.create({
     height: 290,
     borderRadius: 23,
     borderWidth: 1,
-    borderColor: '#87415A',
+    borderColor: COLORS.border,
     backgroundColor: COLORS.cardLight,
     padding: 22,
     justifyContent: 'space-between',
     backfaceVisibility: 'hidden',
   },
   frontFace: {
-    backgroundColor: '#351321',
+    backgroundColor: COLORS.cardLight,
   },
   backFace: {
-    backgroundColor: '#260A13',
+    backgroundColor: COLORS.card,
     borderColor: COLORS.brightWine,
   },
   cardTop: {
@@ -860,7 +894,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   cardSide: {
-    color: '#E47D9B',
+    color: COLORS.brightWine,
     fontFamily: FONTS.bodyBold,
     fontSize: 9,
     letterSpacing: 1,
@@ -895,7 +929,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   cardMark: {
-    color: '#E47D9B',
+    color: COLORS.brightWine,
     fontSize: 19,
   },
   reviewButton: {
@@ -913,7 +947,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.brightWine,
   },
   reviewButtonIcon: {
-    color: '#E47D9B',
+    color: COLORS.brightWine,
     fontSize: 17,
     marginRight: 9,
   },
@@ -958,7 +992,7 @@ const styles = StyleSheet.create({
     padding: 28,
   },
   emptyIcon: {
-    color: '#E47D9B',
+    color: COLORS.brightWine,
     fontSize: 38,
     marginBottom: 13,
   },
@@ -1026,7 +1060,7 @@ const styles = StyleSheet.create({
     marginBottom: 21,
   },
   modalEyebrow: {
-    color: '#E47D9B',
+    color: COLORS.brightWine,
     fontFamily: FONTS.bodyBold,
     fontSize: 9,
     letterSpacing: 1.3,
@@ -1041,7 +1075,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#4A1A2A',
+    backgroundColor: COLORS.wine,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1059,7 +1093,7 @@ const styles = StyleSheet.create({
     marginTop: 11,
   },
   input: {
-    backgroundColor: '#1A080F',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 11,
@@ -1103,7 +1137,7 @@ const styles = StyleSheet.create({
     padding: 22,
   },
   actionEyebrow: {
-    color: '#E47D9B',
+    color: COLORS.brightWine,
     fontFamily: FONTS.bodyBold,
     fontSize: 9,
     letterSpacing: 1.4,
@@ -1126,10 +1160,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   deleteActionButton: {
-    borderColor: '#743047',
+    borderColor: COLORS.danger,
   },
   actionIcon: {
-    color: '#E47D9B',
+    color: COLORS.brightWine,
     fontSize: 25,
     width: 34,
     textAlign: 'center',
@@ -1183,4 +1217,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.9,
   },
-});
+  });
+}
+
+

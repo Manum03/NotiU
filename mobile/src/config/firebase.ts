@@ -1,10 +1,13 @@
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import * as firebaseAuth from 'firebase/auth';
 import type { Auth, Persistence } from 'firebase/auth';
 
-// Confi de la app web registrada en Firebase
-// Consola de Firebase > Configuración del proyecto > Tus apps > App web
+// configuracion de firebase
+// define los datos de conexion de la aplicacion movil con el proyecto registrado en firebase
+// consola de firebase > configuracion del proyecto > tus apps > app web
+
 const firebaseConfig = {
   apiKey: 'AIzaSyCYBNnZBEd4z' + 'jGXs847HDdw7WxQU6xlYko',
   authDomain: 'notiu-6ce2e.firebaseapp.com',
@@ -13,36 +16,58 @@ const firebaseConfig = {
   messagingSenderId: '959854299397',
   appId: '1:959854299397:web:2ca9a93e37466ed17b4f6c',
 };
+
+// validacion de la configuracion de firebase
+// muestra una advertencia si no se encuentra la clave api necesaria
+
 if (!firebaseConfig.apiKey) {
   console.warn(
     '[firebase] Falta EXPO_PUBLIC_FIREBASE_API_KEY. Copia mobile/.env.example como mobile/.env y llénalo.'
   );
 }
 
+// inicializacion de la aplicacion firebase
+// reutiliza una instancia existente o crea una nueva para evitar inicializaciones duplicadas
+
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// en React Native, Metro carga la versión "react-native" de Firebase Auth, que si, incluye getReactNativePersistence; los tipos de 'firebase/auth' no la declaran
+// configuracion de persistencia de autenticacion
+// obtiene getReactNativePersistence porque los tipos de firebase/auth no declaran este metodo para react native
+
 const { getReactNativePersistence } = firebaseAuth as unknown as {
   getReactNativePersistence: (storage: typeof AsyncStorage) => Persistence;
 };
 
-// La sesion se guarda en AsyncStorage: el usuario sigue logueado al cerrar la app
+// inicializacion de autenticacion
+// guarda la sesion del usuario en asyncstorage para mantenerla al cerrar y abrir la aplicacion
+
 const createAuth = (): Auth => {
   try {
     return firebaseAuth.initializeAuth(app, {
       persistence: getReactNativePersistence(AsyncStorage),
     });
   } catch {
-    // Con recarga en caliente (Fast Refresh) Auth ya puede estar inicializado
+    // reutiliza la autenticacion existente cuando fast refresh ya la ha inicializado
+
     return firebaseAuth.getAuth(app);
   }
 };
 
+// exportacion de la instancia de autenticacion
+// permite utilizar firebase auth desde los diferentes modulos de la aplicacion
+
 export const auth = createAuth();
 
-// Emulador local de Auth (opcional): EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR=http://192.168.x.x:9099
+// conexion con el emulador local de firebase auth
+// permite realizar pruebas de autenticacion sin utilizar el servicio de produccion
+// configurar mediante EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR=http://192.168.x.x:9099
+
 if (process.env.EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR) {
-  firebaseAuth.connectAuthEmulator(auth, process.env.EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR, {
-    disableWarnings: true,
-  });
+  firebaseAuth.connectAuthEmulator(
+    auth,
+    process.env.EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR,
+    {
+      disableWarnings: true,
+    }
+  );
 }

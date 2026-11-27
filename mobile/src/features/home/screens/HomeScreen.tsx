@@ -1,10 +1,12 @@
+﻿// pantalla inicial de notiu
+// es la vista principal que ve el usuario al entrar, con su saludo, resumen de tareas, calendario, planificacion, progreso y conexiones
+// sirve para consultar y completar actividades, navegar por fechas y conectar plataformas de estudio como moodle y classroom
 
 import HeaderActions from '../../../components/HeaderActions';
 import BottomNavigation from '../components/BottomNavigation';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/AppNavigator';
 
-// pantalla inicial
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 // iconos
@@ -29,20 +31,27 @@ import {
   View,
 } from 'react-native';
 
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 import { apiRequest } from '../../../services/api/api';
 import { getSession } from '../../../services/storage/authStorage';
 import type { TaskSource } from '../../../models/task';
 import DeliveriesSection from '../components/DeliveriesSection';
 
 // estados de una actividad
+// definen en que etapa se encuentra una actividad
 type TaskStatus = 'pendiente' | 'en_curso' | 'realizada';
 
 // tipos de actividades
+// definen la clase de actividad que registra el usuario
 type TaskType = 'tarea' | 'recordatorio' | 'nota';
 
 // prioridades
+// definen que tan importante es una actividad
 type TaskPriority = 'baja' | 'media' | 'alta';
 
+// actividad
+// describe los datos de una actividad tal como los entrega el backend
 type Task = {
   id: string;
   title: string;
@@ -56,6 +65,7 @@ type Task = {
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
+
   // campos que agrega el backend (tareas importadas de moodle/classroom)
   source: TaskSource;
   courseName: string | null;
@@ -64,12 +74,15 @@ type Task = {
   isOverdue: boolean;
 };
 
+// respuesta de actividades
+// describe lo que devuelve el endpoint /tasks
 type TasksResponse = {
   tasks: Task[];
   total: number;
 };
 
 // info del usuario
+// describe los datos del usuario que se usan para mostrar su nombre
 type UserInfo = {
   name?: string;
   username?: string;
@@ -78,6 +91,7 @@ type UserInfo = {
 };
 
 // estado de una plataforma conectada (get /integrations)
+// indica si moodle o classroom estan conectados y en que estado
 type Integration = {
   provider: 'moodle' | 'classroom';
   connected: boolean;
@@ -97,33 +111,21 @@ const MONTHS = [
 // dias de la semana empezando por lunes
 const WEEK_DAYS = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
 
-// paleta de colores
-const COLORS = {
-  background: '#10060A',
-  card: '#260A13',
-  cardLight: '#35101D',
-  wine: '#800427',
-  brightWine: '#AA0330',
-  darkWine: '#4E021A',
-  text: '#E9DDD3',
-  muted: '#C9B8B1',
-  soft: '#80666C',
-  border: '#572033',
-  white: '#FFFFFF',
-};
-
-// fecha a formato yyyy-mm-dd, se usa para comparar fechas con el back
+// fecha a formato yyyy-mm-dd
+// se usa para comparar fechas con el back
 function formatDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 // fecha en formato yyyy-mm-dd a date
+// convierte el texto que entrega el back en una fecha que se puede manipular
 function parseDate(value: string): Date {
   const [year, month, day] = value.split('-').map(Number);
   return new Date(year, month - 1, day);
 }
 
 // suma/resta dias a una fecha
+// sirve para moverse entre dias y semanas
 function addDays(date: Date, amount: number): Date {
   const result = new Date(date);
   result.setDate(result.getDate() + amount);
@@ -131,6 +133,7 @@ function addDays(date: Date, amount: number): Date {
 }
 
 // devuelve el lunes de la semana de una fecha
+// sirve para saber donde empieza la semana de planificacion
 function getMonday(date: Date): Date {
   const result = new Date(date);
   const offset = (result.getDay() + 6) % 7;
@@ -139,6 +142,7 @@ function getMonday(date: Date): Date {
 }
 
 // devuelve fecha corta para mostrar
+// sirve para presentar fechas de forma breve en las tarjetas
 function formatShortDate(date: Date): string {
   return date.toLocaleDateString('es-CO', {
     day: 'numeric',
@@ -156,6 +160,7 @@ function getGreeting(): string {
 }
 
 // mensaje motivacional
+// elige al azar una frase corta para animar al usuario
 function getMotivationalMessage(): string {
   const messages = [
     'Cada pequeño avance cuenta.',
@@ -169,6 +174,7 @@ function getMotivationalMessage(): string {
 }
 
 // obtiene el nombre del usuario para el encabezado
+// usa el primer dato disponible y, si no hay ninguno, muestra "estudiante"
 function getUserName(user: UserInfo | null): string {
   if (!user) return 'ESTUDIANTE';
 
@@ -181,9 +187,34 @@ function getUserName(user: UserInfo | null): string {
   ).toUpperCase();
 }
 
+// propiedades de la pantalla inicial
+// reciben los datos de navegacion de la pantalla Home
 type HomeScreenProps = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
+// componente principal de la pantalla inicial
+// administra los datos, el calendario, la planificacion, el progreso y las acciones disponibles para el usuario
+
 export default function HomeScreen({ navigation }: HomeScreenProps) {
+  const { colors, mode } = useAppTheme();
+
+  const isLight = mode === 'light';
+
+  const COLORS = {
+    background: isLight ? '#F9D1D7' : colors.background,
+    card: isLight ? '#FCE5E8' : colors.surfaceDark,
+    cardLight: isLight ? '#FFF0F2' : colors.surface,
+    wine: isLight ? '#800427' : colors.primaryDark,
+    brightWine: isLight ? '#AA0330' : colors.primary,
+    darkWine: isLight ? '#F1C4CC' : colors.primaryDeep,
+    text: isLight ? '#260A13' : colors.text,
+    muted: isLight ? '#6B303B' : colors.muted,
+    soft: isLight ? '#9A6871' : colors.soft,
+    border: isLight ? '#D8BFBC' : colors.border,
+    white: colors.white,
+  };
+
+  const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
+
   // actis y datos de usuario
   const [tasks, setTasks] = useState<Task[]>([]);
   const [integrations, setIntegrations] = useState<Integration[]>([]);
@@ -220,6 +251,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   // conexion backend
 
   // recupera las actis del usuario desde el endpoint /tasks
+  // sirve para cargar la informacion de la pantalla al abrirla, al volver a ella o al refrescarla
   const loadTasks = useCallback(async (showLoader = true) => {
     try {
       if (showLoader) setLoading(true);
@@ -273,6 +305,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   }, [navigation, loadTasks]);
 
   // texto de estado bajo cada plataforma
+  // indica si la plataforma esta conectada, con errores o necesita reconectarse
   const integrationLabel = (provider?: Integration['provider']): string | null => {
     const integration = integrations.find((item) => item.provider === provider);
     if (!integration?.connected) return null;
@@ -418,6 +451,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   }
 
   // cajita con la fecha actual
+  // abre el selector manual de fecha con la fecha seleccionada como valor inicial
   function openDateSelector() {
     setFormYear(String(selectedDate.getFullYear()));
     setFormMonth(selectedDate.getMonth());
@@ -528,7 +562,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             styles.activityBullet,
             {
               backgroundColor:
-                task.status === 'en_curso' ? COLORS.brightWine : '#9C484F',
+                task.status === 'en_curso' ? COLORS.brightWine : COLORS.muted,
             },
           ]}
         />
@@ -554,7 +588,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           <Text style={styles.statusText}>{statusLabel}</Text>
         </View>
 
-        {/* boton para completar la acti */}
+        {
+          // boton para completar la acti
+          // marca la actividad como realizada
+        }
         <Pressable
           onPress={() => completeTask(task.id)}
           style={styles.completeButton}
@@ -592,6 +629,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   }
 
   // interfaz principal
+  // organiza el encabezado, el resumen, el calendario, las actividades, la planificacion, el progreso y las conexiones
 
   return (
     <View style={styles.container}>
@@ -613,6 +651,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             />
           }
         >
+          {
+            // encabezado
+            // muestra la fecha, el saludo, el nombre del usuario y las acciones del encabezado
+          }
           <View style={styles.header}>
             <Image
               source={require('../../../assets/images/logonotiU.png')}
@@ -645,6 +687,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             <HeaderActions />
           </View>
 
+          {
+            // tarjeta de error
+            // avisa que no se pudieron cargar las actividades y permite reintentar
+          }
           {error !== '' ? (
             <View style={styles.errorCard}>
               <Lucide name="wifi-off" size={25} color={COLORS.text} />
@@ -667,6 +713,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </View>
           ) : null}
 
+          {
+            // resumen de actividades
+            // muestra el total de tareas pendientes y de proximas entregas
+          }
           <View style={styles.summaryContainer}>
             <View style={styles.summaryCard}>
               <View style={styles.summaryIcon}>
@@ -685,7 +735,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               <Lucide name="arrow-up-right" size={20} color={COLORS.soft} />
             </View>
 
-            {/* total de proximas entregas */}
+            {
+              // total de proximas entregas
+            }
             <View style={styles.summaryCard}>
               <View style={styles.summaryIcon}>
                 <Lucide
@@ -704,6 +756,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </View>
           </View>
 
+          {
+            // calendario
+            // muestra el mes visible, permite elegir un dia y marca los dias con actividades
+          }
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>CALENDARIO</Text>
@@ -813,6 +869,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </View>
           </View>
 
+          {
+            // proximas actividades
+            // muestra las tres actividades mas cercanas ordenadas por fecha y hora
+          }
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>PRÓXIMAS ACTIVIDADES</Text>
@@ -849,12 +909,18 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             )}
           </View>
 
-          {/* entregas pendientes (tambien las importadas de moodle/classroom) agrupadas por fecha */}
+          {
+            // entregas pendientes (tambien las importadas de moodle/classroom) agrupadas por fecha
+          }
           <DeliveriesSection
             tasks={tasks}
             onOpenTask={(taskId) => navigation.navigate('TaskDetail', { taskId })}
           />
 
+          {
+            // planificacion
+            // muestra las tareas del dia seleccionado y permite moverse entre los dias de la semana
+          }
           <View style={styles.planningCard}>
             <View style={styles.planningHeader}>
               <View style={styles.planningHeading}>
@@ -972,7 +1038,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               ) : (
                 selectedDayTasks.map(task => (
                   <View key={task.id} style={styles.dayTaskRow}>
-                    {/* icono segun el tipo de acti */}
+                    {
+                      // icono segun el tipo de acti
+                    }
                     <View style={styles.dayTaskIcon}>
                       <Lucide
                         name={
@@ -1010,6 +1078,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </View>
           </View>
 
+          {
+            // actividades realizadas
+            // muestra las cinco actividades completadas mas recientes
+          }
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>REALIZADAS</Text>
@@ -1056,6 +1128,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             )}
           </View>
 
+          {
+            // progreso
+            // muestra el porcentaje de actividades completadas con un circulo, una barra y un mensaje motivacional
+          }
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>TU PROGRESO</Text>
@@ -1107,7 +1183,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   {completedCount} de {totalCount}
                 </Text>
 
-                {/* barra horizontal de progreso */}
+                {
+                  // barra horizontal de progreso
+                }
                 <View style={styles.progressMiniBar}>
                   <View
                     style={[styles.progressMiniFill, { width: `${progress}%` }]}
@@ -1121,6 +1199,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </View>
           </View>
 
+          {
+            // conexiones
+            // muestra las plataformas de estudio y permite conectar moodle, classroom u otras
+          }
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>CONEXIONES</Text>
@@ -1146,11 +1228,13 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                       navigation.navigate('ConnectMoodle');
                       return;
                     }
+
                     // classroom se conecta con google desde la pantalla de conexiones
                     if (platform.provider === 'classroom') {
                       navigation.navigate('Integrations');
                       return;
                     }
+
                     Alert.alert(
                       platform.name,
                       'La conexión con esta plataforma estará disponible próximamente.'
@@ -1195,6 +1279,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         </ScrollView>
       </KeyboardAvoidingView>
 
+      {
+        // modal para elegir fecha
+        // permite escribir el año y el dia, elegir el mes de una lista y saltar a esa fecha en el calendario
+      }
       <Modal
         visible={dateModalVisible}
         transparent
@@ -1277,7 +1365,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   />
                 </Pressable>
 
-                {/* lista vertical desplazable con los doce meses */}
+                {
+                  // lista vertical desplazable con los doce meses
+                }
                 {modalMonthMenuVisible && (
                   <View style={styles.modalMonthList}>
                     <ScrollView
@@ -1369,6 +1459,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         </KeyboardAvoidingView>
       </Modal>
 
+      {
+        // barra de navegacion inferior
+        // permite moverse entre inicio, materias y tareas
+      }
       <BottomNavigation
         activeScreen="Home"
         onHome={() => navigation.navigate('Home')}
@@ -1379,1098 +1473,1118 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   );
 }
 
-// estilos
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-
-  keyboardContainer: {
-    flex: 1,
-  },
-
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 55,
-    paddingBottom: 130,
-  },
-
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 20,
-  },
-
-  loadingMascot: {
-    width: 180,
-    height: 180,
-  },
-
-  loadingText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 21,
-    color: COLORS.text,
-    letterSpacing: 1.2,
-  },
-
-  // encabezado
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 155,
-    marginBottom: 18,
-  },
-
-  mascot: {
-    width: 0,
-    height: 0,
-  },
-
-  greetingContainer: {
-    flex: 1,
-    marginLeft: 0.5,
-  },
-
-  date: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 10,
-    color: COLORS.brightWine,
-    marginTop: 10,
-    letterSpacing: 0.8,
-    marginBottom: 8,
-  },
-
-  greeting: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 42,
-    color: COLORS.text,
-    marginBottom: -10,
-  },
-
-  userName: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 33,
-    color: COLORS.brightWine,
-    marginTop: -1,
-    marginBottom: 20,
-  },
-
-  description: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 12,
-    color: COLORS.muted,
-    marginBottom: 20,
-    lineHeight: 15,
-  },
-
-  // iconos del encabezado
-  headerIcons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    marginLeft: 5,
-  },
-
-  iconButton: {
-    width: 36,
-    height: 39,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginLeft: 2,
-    transform: [{ translateY: -40 }],
-  },
-
-  // tarjeta de error
-  errorCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 13,
-    padding: 17,
-    marginBottom: 20,
-    backgroundColor: COLORS.darkWine,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#9C484F',
-  },
-
-  errorInfo: {
-    flex: 1,
-  },
-
-  errorTitle: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 19,
-    color: COLORS.white,
-  },
-
-  errorDescription: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 13,
-    color: COLORS.text,
-    lineHeight: 19,
-  },
-
-  // resumen de actividades
-  summaryContainer: {
-    gap: 13,
-    marginBottom: 24,
-  },
-
-  summaryCard: {
-    minHeight: 96,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 19,
-    gap: 17,
-  },
-
-  summaryIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 16,
-    backgroundColor: COLORS.darkWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  summaryTextContainer: {
-    flex: 1,
-  },
-
-  summaryNumber: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 36,
-    color: COLORS.text,
-  },
-
-  summaryLabel: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 16,
-    color: COLORS.muted,
-    marginTop: -2,
-  },
-
-  // tarjetas generales
-  sectionCard: {
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 20,
-    padding: 19,
-    marginBottom: 21,
-  },
-
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 19,
-    gap: 10,
-  },
-
-  sectionTitle: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 26,
-    color: COLORS.text,
-    letterSpacing: 0.7,
-  },
-
-  // boton elegir fecha
-  datePickerButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: COLORS.darkWine,
-    borderWidth: 1,
-    borderColor: COLORS.brightWine,
-    borderRadius: 11,
-    paddingHorizontal: 11,
-    paddingVertical: 10,
-  },
-
-  datePickerButtonText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 15,
-    color: COLORS.text,
-    letterSpacing: 0.5,
-  },
-
-  // encabezado del calendario principal
-  monthHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 5,
-    marginBottom: 21,
-  },
-
-  monthArrow: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: COLORS.darkWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  monthTitleContainer: {
-    alignItems: 'center',
-  },
-
-  monthText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 25,
-    color: COLORS.text,
-    letterSpacing: 1.2,
-  },
-
-  monthYear: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 13,
-    color: COLORS.muted,
-    marginTop: 3,
-  },
-
-  // dias de la semana del calendario
-  calendarWeekDays: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: 12,
-  },
-
-  calendarWeekDay: {
-    width: '14.28%',
-    textAlign: 'center',
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 15,
-    color: COLORS.muted,
-  },
-
-  calendarGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-
-  calendarCell: {
-    width: '14.28%',
-    height: 53,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  dayCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  selectedDay: {
-    backgroundColor: COLORS.brightWine,
-  },
-
-  todayDay: {
-    borderWidth: 1,
-    borderColor: COLORS.brightWine,
-  },
-
-  dayText: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 16,
-    color: COLORS.text,
-  },
-
-  selectedDayText: {
-    color: COLORS.white,
-  },
-
-  outsideDay: {
-    color: COLORS.soft,
-  },
-
-  // punto que indica que hay actividades en ese dia
-  activityDot: {
-    position: 'absolute',
-    bottom: 1,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: COLORS.brightWine,
-  },
-
-  selectedActivityDot: {
-    backgroundColor: COLORS.white,
-  },
-
-  // pie del calendario con leyenda y boton hoy
-  calendarFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderColor: COLORS.darkWine,
-    paddingTop: 15,
-    marginTop: 12,
-  },
-
-  calendarLegend: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-  },
-
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: COLORS.brightWine,
-  },
-
-  legendText: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 12,
-    color: COLORS.muted,
-  },
-
-  todayButton: {
-    backgroundColor: COLORS.brightWine,
-    borderRadius: 9,
-    paddingHorizontal: 17,
-    paddingVertical: 9,
-  },
-
-  todayButtonText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 15,
-    color: COLORS.white,
-    letterSpacing: 0.7,
-  },
-
-  // contadores
-  countBadge: {
-    minWidth: 38,
-    height: 38,
-    paddingHorizontal: 9,
-    borderRadius: 13,
-    backgroundColor: COLORS.darkWine,
-    borderWidth: 1,
-    borderColor: COLORS.brightWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  countBadgeText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 21,
-    color: COLORS.text,
-  },
-
-  // filas de actividades
-  activityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
-    gap: 11,
-  },
-
-  activityBullet: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-
-  activityInfo: {
-    flex: 1,
-  },
-
-  activitySubject: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 19,
-    color: COLORS.text,
-  },
-
-  activityDate: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 14,
-    color: COLORS.muted,
-    marginTop: 4,
-  },
-
-  statusBadge: {
-    minWidth: 82,
-    borderRadius: 10,
-    paddingHorizontal: 9,
-    paddingVertical: 7,
-    alignItems: 'center',
-  },
-
-  inProgressBadge: {
-    backgroundColor: COLORS.wine,
-  },
-
-  pendingBadge: {
-    backgroundColor: COLORS.darkWine,
-    borderWidth: 1,
-    borderColor: '#9C484F',
-  },
-
-  statusText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 13,
-    color: COLORS.text,
-  },
-
-  completeButton: {
-    padding: 5,
-  },
-
-  rowDivider: {
-    height: 1,
-    backgroundColor: COLORS.darkWine,
-  },
-
-  // estados vacios
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 25,
-    paddingHorizontal: 10,
-    gap: 9,
-  },
-
-  emptyMessage: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 15,
-    color: COLORS.text,
-    textAlign: 'center',
-    lineHeight: 23,
-  },
-
-  emptySubmessage: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 13,
-    color: COLORS.muted,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-
-  // caja de tu planificacion
-  planningCard: {
-    backgroundColor: '#2D0A17',
-    borderWidth: 1.5,
-    borderColor: COLORS.brightWine,
-    borderRadius: 22,
-    padding: 19,
-    marginBottom: 21,
-    elevation: 4,
-  },
-
-  planningHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 17,
-  },
-
-  planningHeading: {
-    flex: 1,
-  },
-
-  planningEyebrow: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 16,
-    color: COLORS.brightWine,
-    letterSpacing: 1.5,
-    marginBottom: 3,
-  },
-
-  planningTitle: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 29,
-    color: COLORS.text,
-    letterSpacing: 0.9,
-  },
-
-  planningHeaderRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-
-  planningTodayButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    backgroundColor: COLORS.brightWine,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-    borderRadius: 10,
-  },
-
-  planningTodayText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 15,
-    color: COLORS.white,
-    letterSpacing: 0.5,
-  },
-
-  selectedDateLabel: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 16,
-    color: COLORS.muted,
-    textTransform: 'capitalize',
-    marginTop: -3,
-    marginBottom: 18,
-  },
-
-  // navegacion de semanas
-  weekNavigation: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-
-  weekArrow: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: COLORS.darkWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  weekNavigationLabel: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 16,
-    color: COLORS.muted,
-    letterSpacing: 0.8,
-  },
-
-  // selector de dias de la semana
-  weekSelector: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 5,
-  },
-
-  weekDayButton: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: COLORS.darkWine,
-    minHeight: 76,
-  },
-
-  selectedWeekDay: {
-    backgroundColor: COLORS.brightWine,
-  },
-
-  weekDayName: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 13,
-    color: COLORS.muted,
-  },
-
-  weekDayNumber: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 19,
-    color: COLORS.text,
-    marginTop: 5,
-  },
-
-  selectedWeekText: {
-    color: COLORS.white,
-  },
-
-  todayIndicator: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: COLORS.brightWine,
-    marginTop: 4,
-  },
-
-  todayIndicatorSelected: {
-    backgroundColor: COLORS.white,
-  },
-
-  // actividades del dia
-  selectedDayTasks: {
-    marginTop: 20,
-    gap: 12,
-  },
-
-  dayTaskRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.darkWine,
-    borderRadius: 14,
-    padding: 13,
-    gap: 12,
-  },
-
-  dayTaskIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 13,
-    backgroundColor: COLORS.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  dayTaskInfo: {
-    flex: 1,
-  },
-
-  dayTaskTitle: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 18,
-    color: COLORS.text,
-  },
-
-  dayTaskTime: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 13,
-    color: COLORS.muted,
-    marginTop: 3,
-  },
-
-  dayTaskComplete: {
-    padding: 5,
-  },
-
-  // actividades realizadas
-  completedTaskRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 13,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderColor: COLORS.darkWine,
-  },
-
-  completedTaskInfo: {
-    flex: 1,
-  },
-
-  completedTaskTitle: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 18,
-    color: COLORS.text,
-  },
-
-  completedTaskDate: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 13,
-    color: COLORS.muted,
-    marginTop: 3,
-  },
-
-  // progreso
-  progressContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 17,
-    paddingVertical: 10,
-  },
-
-  progressCircle: {
-    width: 150,
-    height: 150,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  progressCenter: {
-    position: 'absolute',
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: COLORS.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  progressNumber: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 35,
-    color: COLORS.text,
-  },
-
-  progressInfo: {
-    flex: 1,
-  },
-
-  progressTitle: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 22,
-    color: COLORS.text,
-    lineHeight: 25,
-  },
-
-  progressDescription: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 16,
-    color: COLORS.text,
-    marginTop: 9,
-  },
-
-  progressMiniBar: {
-    width: '100%',
-    height: 8,
-    borderRadius: 5,
-    backgroundColor: COLORS.darkWine,
-    overflow: 'hidden',
-    marginTop: 12,
-  },
-
-  progressMiniFill: {
-    height: '100%',
-    borderRadius: 5,
-    backgroundColor: COLORS.brightWine,
-  },
-
-  progressMessage: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 13,
-    color: COLORS.muted,
-    marginTop: 13,
-    lineHeight: 20,
-  },
-
-  // conexiones
-  connectionDescription: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 15,
-    color: COLORS.muted,
-    lineHeight: 22,
-    marginTop: -7,
-    marginBottom: 17,
-  },
-
-  connectionGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    borderTopWidth: 1,
-    borderColor: COLORS.darkWine,
-  },
-
-  connectionItem: {
-    width: '50%',
-    minHeight: 78,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 5,
-    gap: 9,
-  },
-
-  connectionIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 13,
-    backgroundColor: COLORS.darkWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  connectionText: {
-    flex: 1,
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 13,
-    color: COLORS.text,
-  },
-
-  connectionStatus: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 11,
-    color: COLORS.brightWine,
-    marginTop: 2,
-  },
-
-  addConnectionItem: {
-    borderTopWidth: 1,
-    borderTopColor: COLORS.darkWine,
-    width: '100%',
-  },
-
-  addConnectionIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 13,
-    backgroundColor: COLORS.wine,
-    borderWidth: 1,
-    borderColor: COLORS.brightWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  addConnectionText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 17,
-    color: COLORS.text,
-    letterSpacing: 0.4,
-  },
-
-  // modal de fecha
-  modalOverlay: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 22,
-  },
-
-  modalScroll: {
-    width: '100%',
-    flexGrow: 0,
-    maxHeight: '100%',
-  },
-
-  modalScrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingVertical: 25,
-  },
-
-  dateModal: {
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: '#48202D',
-    padding: 22,
-    elevation: 15,
-  },
-
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
-  modalEyebrow: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 12,
-    color: COLORS.brightWine,
-    letterSpacing: 1,
-  },
-
-  modalTitle: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 29,
-    color: COLORS.text,
-    marginTop: 3,
-  },
-
-  modalClose: {
-    width: 39,
-    height: 39,
-    borderRadius: 12,
-    backgroundColor: COLORS.darkWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  modalDescription: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 14,
-    lineHeight: 21,
-    color: COLORS.muted,
-    marginTop: 13,
-    marginBottom: 20,
-  },
-
-  // formulario de fecha
-  formField: {
-    marginBottom: 17,
-  },
-
-  formLabel: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 16,
-    color: COLORS.muted,
-    letterSpacing: 0.8,
-    marginBottom: 8,
-  },
-
-  formInput: {
-    height: 51,
-    backgroundColor: COLORS.darkWine,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    color: COLORS.text,
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 17,
-  },
-
-  formHint: {
-    fontFamily: 'Roboto_400Regular',
-    fontSize: 12,
-    color: COLORS.soft,
-    marginTop: 7,
-  },
-
-  // boton que muestra el mes y abre la lista
-  modalMonthDropdownButton: {
-    height: 51,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.darkWine,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 13,
-  },
-
-  modalMonthDropdownText: {
-    flex: 1,
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 20,
-    color: COLORS.text,
-    letterSpacing: 1,
-    marginLeft: 12,
-  },
-
-  // contenedor de la lista de meses
-  modalMonthList: {
-    backgroundColor: COLORS.darkWine,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    marginTop: 7,
-    padding: 6,
-    maxHeight: 190,
-    overflow: 'hidden',
-  },
-
-  // scroll interno para poder recorrer los doce meses
-  modalMonthScroll: {
-    maxHeight: 175,
-    flexGrow: 0,
-  },
-
-  modalMonthItem: {
-    minHeight: 37,
-    paddingHorizontal: 11,
-    borderRadius: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  modalMonthItemActive: {
-    backgroundColor: COLORS.card,
-  },
-
-  modalMonthItemText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 15,
-    color: COLORS.muted,
-  },
-
-  modalMonthItemTextActive: {
-    color: COLORS.text,
-  },
-
-  // botones de cancelar y confirmar
-  modalButtons: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 8,
-  },
-
-  cancelButton: {
-    flex: 1,
-    height: 49,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.darkWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  cancelButtonText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 16,
-    color: COLORS.muted,
-  },
-
-  confirmButton: {
-    flex: 1.4,
-    height: 49,
-    borderRadius: 12,
-    backgroundColor: COLORS.brightWine,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-
-  confirmButtonText: {
-    fontFamily: 'BebasNeue_400Regular',
-    fontSize: 16,
-    color: COLORS.white,
-    letterSpacing: 0.4,
-  },
-
-  // barra de navegacion inferior
-  bottomBar: {
-    position: 'absolute',
-    bottom: 19,
-    left: 20,
-    right: 20,
-    height: 69,
-    borderRadius: 24,
-    backgroundColor: COLORS.wine,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    elevation: 10,
-    borderWidth: 1,
-    borderColor: '#9A1640',
-  },
-
-  // opciones no seleccionadas
-  navItem: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  // opcion correspondiente a la pantalla actual
-  activeNavItem: {
-    width: 49,
-    height: 49,
-    borderRadius: 17,
-    backgroundColor: COLORS.brightWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+// estilos de la pantalla inicial
+// definen la distribucion, dimensiones, colores, tipografias y apariencia visual de todos los elementos de la interfaz
+
+function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
+  const isLight = mode === 'light';
+
+  const COLORS = {
+    background: isLight ? '#F9D1D7' : colors.background,
+    card: isLight ? '#FCE5E8' : colors.surfaceDark,
+    cardLight: isLight ? '#FFF0F2' : colors.surface,
+    wine: isLight ? '#800427' : colors.primaryDark,
+    brightWine: isLight ? '#AA0330' : colors.primary,
+    darkWine: isLight ? '#F1C4CC' : colors.primaryDeep,
+    text: isLight ? '#260A13' : colors.text,
+    muted: isLight ? '#6B303B' : colors.muted,
+    soft: isLight ? '#9A6871' : colors.soft,
+    border: isLight ? '#D8BFBC' : colors.border,
+    white: colors.white,
+  };
+
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+
+    keyboardContainer: {
+      flex: 1,
+    },
+
+    content: {
+      paddingHorizontal: 20,
+      paddingTop: 55,
+      paddingBottom: 130,
+    },
+
+    loadingContainer: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 20,
+    },
+
+    loadingMascot: {
+      width: 180,
+      height: 180,
+    },
+
+    loadingText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 21,
+      color: COLORS.text,
+      letterSpacing: 1.2,
+    },
+
+    // encabezado
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 155,
+      marginBottom: 18,
+    },
+
+    mascot: {
+      width: 0,
+      height: 0,
+    },
+
+    greetingContainer: {
+      flex: 1,
+      marginLeft: 0.5,
+    },
+
+    date: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 10,
+      color: COLORS.brightWine,
+      marginTop: 10,
+      letterSpacing: 0.8,
+      marginBottom: 8,
+    },
+
+    greeting: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 42,
+      color: COLORS.text,
+      marginBottom: -10,
+    },
+
+    userName: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 33,
+      color: COLORS.brightWine,
+      marginTop: -1,
+      marginBottom: 20,
+    },
+
+    description: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 12,
+      color: COLORS.muted,
+      marginBottom: 20,
+      lineHeight: 15,
+    },
+
+    // iconos del encabezado
+    headerIcons: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+      marginLeft: 5,
+    },
+
+    iconButton: {
+      width: 36,
+      height: 39,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: COLORS.card,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      marginLeft: 2,
+      transform: [{ translateY: -40 }],
+    },
+
+    // tarjeta de error
+    errorCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 13,
+      padding: 17,
+      marginBottom: 20,
+      backgroundColor: COLORS.darkWine,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: COLORS.muted,
+    },
+
+    errorInfo: {
+      flex: 1,
+    },
+
+    errorTitle: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 19,
+      color: COLORS.white,
+    },
+
+    errorDescription: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 13,
+      color: COLORS.text,
+      lineHeight: 19,
+    },
+
+    // resumen de actividades
+    summaryContainer: {
+      gap: 13,
+      marginBottom: 24,
+    },
+
+    summaryCard: {
+      minHeight: 96,
+      backgroundColor: COLORS.card,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      borderRadius: 18,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 19,
+      gap: 17,
+    },
+
+    summaryIcon: {
+      width: 54,
+      height: 54,
+      borderRadius: 16,
+      backgroundColor: COLORS.darkWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    summaryTextContainer: {
+      flex: 1,
+    },
+
+    summaryNumber: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 36,
+      color: COLORS.text,
+    },
+
+    summaryLabel: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 16,
+      color: COLORS.muted,
+      marginTop: -2,
+    },
+
+    // tarjetas generales
+    sectionCard: {
+      backgroundColor: COLORS.card,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      borderRadius: 20,
+      padding: 19,
+      marginBottom: 21,
+    },
+
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 19,
+      gap: 10,
+    },
+
+    sectionTitle: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 26,
+      color: COLORS.text,
+      letterSpacing: 0.7,
+    },
+
+    // boton elegir fecha
+    datePickerButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      backgroundColor: COLORS.darkWine,
+      borderWidth: 1,
+      borderColor: COLORS.brightWine,
+      borderRadius: 11,
+      paddingHorizontal: 11,
+      paddingVertical: 10,
+    },
+
+    datePickerButtonText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 15,
+      color: COLORS.text,
+      letterSpacing: 0.5,
+    },
+
+    // encabezado del calendario principal
+    monthHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 5,
+      marginBottom: 21,
+    },
+
+    monthArrow: {
+      width: 42,
+      height: 42,
+      borderRadius: 13,
+      backgroundColor: COLORS.darkWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    monthTitleContainer: {
+      alignItems: 'center',
+    },
+
+    monthText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 25,
+      color: COLORS.text,
+      letterSpacing: 1.2,
+    },
+
+    monthYear: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 13,
+      color: COLORS.muted,
+      marginTop: 3,
+    },
+
+    // dias de la semana del calendario
+    calendarWeekDays: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      marginBottom: 12,
+    },
+
+    calendarWeekDay: {
+      width: '14.28%',
+      textAlign: 'center',
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 15,
+      color: COLORS.muted,
+    },
+
+    calendarGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+    },
+
+    calendarCell: {
+      width: '14.28%',
+      height: 53,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    dayCircle: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    selectedDay: {
+      backgroundColor: COLORS.brightWine,
+    },
+
+    todayDay: {
+      borderWidth: 1,
+      borderColor: COLORS.brightWine,
+    },
+
+    dayText: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 16,
+      color: COLORS.text,
+    },
+
+    selectedDayText: {
+      color: COLORS.white,
+    },
+
+    outsideDay: {
+      color: COLORS.soft,
+    },
+
+    // punto que indica que hay actividades en ese dia
+    activityDot: {
+      position: 'absolute',
+      bottom: 1,
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: COLORS.brightWine,
+    },
+
+    selectedActivityDot: {
+      backgroundColor: COLORS.white,
+    },
+
+    // pie del calendario con leyenda y boton hoy
+    calendarFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      borderTopWidth: 1,
+      borderColor: COLORS.darkWine,
+      paddingTop: 15,
+      marginTop: 12,
+    },
+
+    calendarLegend: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+    },
+
+    legendDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: COLORS.brightWine,
+    },
+
+    legendText: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 12,
+      color: COLORS.muted,
+    },
+
+    todayButton: {
+      backgroundColor: COLORS.brightWine,
+      borderRadius: 9,
+      paddingHorizontal: 17,
+      paddingVertical: 9,
+    },
+
+    todayButtonText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 15,
+      color: COLORS.white,
+      letterSpacing: 0.7,
+    },
+
+    // contadores
+    countBadge: {
+      minWidth: 38,
+      height: 38,
+      paddingHorizontal: 9,
+      borderRadius: 13,
+      backgroundColor: COLORS.darkWine,
+      borderWidth: 1,
+      borderColor: COLORS.brightWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    countBadgeText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 21,
+      color: COLORS.text,
+    },
+
+    // filas de actividades
+    activityRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 16,
+      gap: 11,
+    },
+
+    activityBullet: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+    },
+
+    activityInfo: {
+      flex: 1,
+    },
+
+    activitySubject: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 19,
+      color: COLORS.text,
+    },
+
+    activityDate: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 14,
+      color: COLORS.muted,
+      marginTop: 4,
+    },
+
+    statusBadge: {
+      minWidth: 82,
+      borderRadius: 10,
+      paddingHorizontal: 9,
+      paddingVertical: 7,
+      alignItems: 'center',
+    },
+
+    inProgressBadge: {
+      backgroundColor: COLORS.wine,
+    },
+
+    pendingBadge: {
+      backgroundColor: COLORS.darkWine,
+      borderWidth: 1,
+      borderColor: COLORS.muted,
+    },
+
+    statusText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 13,
+      color: COLORS.text,
+    },
+
+    completeButton: {
+      padding: 5,
+    },
+
+    rowDivider: {
+      height: 1,
+      backgroundColor: COLORS.darkWine,
+    },
+
+    // estados vacios
+    emptyState: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 25,
+      paddingHorizontal: 10,
+      gap: 9,
+    },
+
+    emptyMessage: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 15,
+      color: COLORS.text,
+      textAlign: 'center',
+      lineHeight: 23,
+    },
+
+    emptySubmessage: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 13,
+      color: COLORS.muted,
+      textAlign: 'center',
+      lineHeight: 20,
+    },
+
+    // caja de tu planificacion
+    planningCard: {
+      backgroundColor: COLORS.card,
+      borderWidth: 1.5,
+      borderColor: COLORS.brightWine,
+      borderRadius: 22,
+      padding: 19,
+      marginBottom: 21,
+      elevation: 4,
+    },
+
+    planningHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      marginBottom: 17,
+    },
+
+    planningHeading: {
+      flex: 1,
+    },
+
+    planningEyebrow: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 16,
+      color: COLORS.brightWine,
+      letterSpacing: 1.5,
+      marginBottom: 3,
+    },
+
+    planningTitle: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 29,
+      color: COLORS.text,
+      letterSpacing: 0.9,
+    },
+
+    planningHeaderRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+
+    planningTodayButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 5,
+      backgroundColor: COLORS.brightWine,
+      paddingHorizontal: 11,
+      paddingVertical: 9,
+      borderRadius: 10,
+    },
+
+    planningTodayText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 15,
+      color: COLORS.white,
+      letterSpacing: 0.5,
+    },
+
+    selectedDateLabel: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 16,
+      color: COLORS.muted,
+      textTransform: 'capitalize',
+      marginTop: -3,
+      marginBottom: 18,
+    },
+
+    // navegacion de semanas
+    weekNavigation: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+
+    weekArrow: {
+      width: 38,
+      height: 38,
+      borderRadius: 12,
+      backgroundColor: COLORS.darkWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    weekNavigationLabel: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 16,
+      color: COLORS.muted,
+      letterSpacing: 0.8,
+    },
+
+    // selector de dias de la semana
+    weekSelector: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      gap: 5,
+    },
+
+    weekDayButton: {
+      flex: 1,
+      alignItems: 'center',
+      paddingVertical: 12,
+      borderRadius: 12,
+      backgroundColor: COLORS.darkWine,
+      minHeight: 76,
+    },
+
+    selectedWeekDay: {
+      backgroundColor: COLORS.brightWine,
+    },
+
+    weekDayName: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 13,
+      color: COLORS.muted,
+    },
+
+    weekDayNumber: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 19,
+      color: COLORS.text,
+      marginTop: 5,
+    },
+
+    selectedWeekText: {
+      color: COLORS.white,
+    },
+
+    todayIndicator: {
+      width: 5,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: COLORS.brightWine,
+      marginTop: 4,
+    },
+
+    todayIndicatorSelected: {
+      backgroundColor: COLORS.white,
+    },
+
+    // actividades del dia
+    selectedDayTasks: {
+      marginTop: 20,
+      gap: 12,
+    },
+
+    dayTaskRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: COLORS.darkWine,
+      borderRadius: 14,
+      padding: 13,
+      gap: 12,
+    },
+
+    dayTaskIcon: {
+      width: 43,
+      height: 43,
+      borderRadius: 13,
+      backgroundColor: COLORS.card,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    dayTaskInfo: {
+      flex: 1,
+    },
+
+    dayTaskTitle: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 18,
+      color: COLORS.text,
+    },
+
+    dayTaskTime: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 13,
+      color: COLORS.muted,
+      marginTop: 3,
+    },
+
+    dayTaskComplete: {
+      padding: 5,
+    },
+
+    // actividades realizadas
+    completedTaskRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 13,
+      paddingVertical: 14,
+      borderBottomWidth: 1,
+      borderColor: COLORS.darkWine,
+    },
+
+    completedTaskInfo: {
+      flex: 1,
+    },
+
+    completedTaskTitle: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 18,
+      color: COLORS.text,
+    },
+
+    completedTaskDate: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 13,
+      color: COLORS.muted,
+      marginTop: 3,
+    },
+
+    // progreso
+    progressContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 17,
+      paddingVertical: 10,
+    },
+
+    progressCircle: {
+      width: 150,
+      height: 150,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    progressCenter: {
+      position: 'absolute',
+      width: 100,
+      height: 100,
+      borderRadius: 50,
+      backgroundColor: COLORS.card,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    progressNumber: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 35,
+      color: COLORS.text,
+    },
+
+    progressInfo: {
+      flex: 1,
+    },
+
+    progressTitle: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 22,
+      color: COLORS.text,
+      lineHeight: 25,
+    },
+
+    progressDescription: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 16,
+      color: COLORS.text,
+      marginTop: 9,
+    },
+
+    progressMiniBar: {
+      width: '100%',
+      height: 8,
+      borderRadius: 5,
+      backgroundColor: COLORS.darkWine,
+      overflow: 'hidden',
+      marginTop: 12,
+    },
+
+    progressMiniFill: {
+      height: '100%',
+      borderRadius: 5,
+      backgroundColor: COLORS.brightWine,
+    },
+
+    progressMessage: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 13,
+      color: COLORS.muted,
+      marginTop: 13,
+      lineHeight: 20,
+    },
+
+    // conexiones
+    connectionDescription: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 15,
+      color: COLORS.muted,
+      lineHeight: 22,
+      marginTop: -7,
+      marginBottom: 17,
+    },
+
+    connectionGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      borderTopWidth: 1,
+      borderColor: COLORS.darkWine,
+    },
+
+    connectionItem: {
+      width: '50%',
+      minHeight: 78,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 14,
+      paddingHorizontal: 5,
+      gap: 9,
+    },
+
+    connectionIcon: {
+      width: 43,
+      height: 43,
+      borderRadius: 13,
+      backgroundColor: COLORS.darkWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    connectionText: {
+      flex: 1,
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 13,
+      color: COLORS.text,
+    },
+
+    connectionStatus: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 11,
+      color: COLORS.brightWine,
+      marginTop: 2,
+    },
+
+    addConnectionItem: {
+      borderTopWidth: 1,
+      borderTopColor: COLORS.darkWine,
+      width: '100%',
+    },
+
+    addConnectionIcon: {
+      width: 43,
+      height: 43,
+      borderRadius: 13,
+      backgroundColor: COLORS.wine,
+      borderWidth: 1,
+      borderColor: COLORS.brightWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    addConnectionText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 17,
+      color: COLORS.text,
+      letterSpacing: 0.4,
+    },
+
+    // modal de fecha
+    modalOverlay: {
+      flex: 1,
+      width: '100%',
+      height: '100%',
+      backgroundColor: 'rgba(0, 0, 0, 0.55)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: 22,
+    },
+
+    modalScroll: {
+      width: '100%',
+      flexGrow: 0,
+      maxHeight: '100%',
+    },
+
+    modalScrollContent: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      paddingVertical: 25,
+    },
+
+    dateModal: {
+      width: '100%',
+      maxWidth: 420,
+      alignSelf: 'center',
+      backgroundColor: COLORS.card,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      padding: 22,
+      elevation: 15,
+    },
+
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+
+    modalEyebrow: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 12,
+      color: COLORS.brightWine,
+      letterSpacing: 1,
+    },
+
+    modalTitle: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 29,
+      color: COLORS.text,
+      marginTop: 3,
+    },
+
+    modalClose: {
+      width: 39,
+      height: 39,
+      borderRadius: 12,
+      backgroundColor: COLORS.darkWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    modalDescription: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 14,
+      lineHeight: 21,
+      color: COLORS.muted,
+      marginTop: 13,
+      marginBottom: 20,
+    },
+
+    // formulario de fecha
+    formField: {
+      marginBottom: 17,
+    },
+
+    formLabel: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 16,
+      color: COLORS.muted,
+      letterSpacing: 0.8,
+      marginBottom: 8,
+    },
+
+    formInput: {
+      height: 51,
+      backgroundColor: COLORS.darkWine,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      borderRadius: 12,
+      paddingHorizontal: 15,
+      color: COLORS.text,
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 17,
+    },
+
+    formHint: {
+      fontFamily: 'Roboto_400Regular',
+      fontSize: 12,
+      color: COLORS.soft,
+      marginTop: 7,
+    },
+
+    // boton que muestra el mes y abre la lista
+    modalMonthDropdownButton: {
+      height: 51,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: COLORS.darkWine,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      borderRadius: 12,
+      paddingHorizontal: 13,
+    },
+
+    modalMonthDropdownText: {
+      flex: 1,
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 20,
+      color: COLORS.text,
+      letterSpacing: 1,
+      marginLeft: 12,
+    },
+
+    // contenedor de la lista de meses
+    modalMonthList: {
+      backgroundColor: COLORS.darkWine,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      borderRadius: 12,
+      marginTop: 7,
+      padding: 6,
+      maxHeight: 190,
+      overflow: 'hidden',
+    },
+
+    // scroll interno para poder recorrer los doce meses
+    modalMonthScroll: {
+      maxHeight: 175,
+      flexGrow: 0,
+    },
+
+    modalMonthItem: {
+      minHeight: 37,
+      paddingHorizontal: 11,
+      borderRadius: 8,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+
+    modalMonthItemActive: {
+      backgroundColor: COLORS.card,
+    },
+
+    modalMonthItemText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 15,
+      color: COLORS.muted,
+    },
+
+    modalMonthItemTextActive: {
+      color: COLORS.text,
+    },
+
+    // botones de cancelar y confirmar
+    modalButtons: {
+      flexDirection: 'row',
+      gap: 10,
+      marginTop: 8,
+    },
+
+    cancelButton: {
+      flex: 1,
+      height: 49,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      backgroundColor: COLORS.darkWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    cancelButtonText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 16,
+      color: COLORS.muted,
+    },
+
+    confirmButton: {
+      flex: 1.4,
+      height: 49,
+      borderRadius: 12,
+      backgroundColor: COLORS.brightWine,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+
+    confirmButtonText: {
+      fontFamily: 'BebasNeue_400Regular',
+      fontSize: 16,
+      color: COLORS.white,
+      letterSpacing: 0.4,
+    },
+
+    // barra de navegacion inferior
+    bottomBar: {
+      position: 'absolute',
+      bottom: 19,
+      left: 20,
+      right: 20,
+      height: 69,
+      borderRadius: 24,
+      backgroundColor: COLORS.wine,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-around',
+      elevation: 10,
+      borderWidth: 1,
+      borderColor: COLORS.brightWine,
+    },
+
+    // opciones no seleccionadas
+    navItem: {
+      width: 48,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    // opcion correspondiente a la pantalla actual
+    activeNavItem: {
+      width: 49,
+      height: 49,
+      borderRadius: 17,
+      backgroundColor: COLORS.brightWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  });
+}

@@ -1,11 +1,11 @@
-
-import React from 'react';
+﻿import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Lucide } from '@react-native-vector-icons/lucide';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import type { RootStackParamList } from '../../../navigation/AppNavigator';
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
 
 type Props = {
   activeScreen: 'Home' | 'Subjects' | 'Tasks' | 'Profile' | 'StudyMethods';
@@ -14,13 +14,6 @@ type Props = {
   onTasks?: () => void;
   onProfile?: () => void;
   onStudyMethods?: () => void;
-};
-
-const COLORS = {
-  wine: '#800427',
-  brightWine: '#AA0330',
-  text: '#E9DDD3',
-  white: '#FFFFFF',
 };
 
 export default function BottomNavigation({
@@ -32,14 +25,30 @@ export default function BottomNavigation({
   onStudyMethods,
 }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { colors } = useAppTheme();
+  const isDarkTheme = colors.background.toUpperCase() === '#10060A';
+  const barBackground = isDarkTheme ? colors.primaryDark : '#FCE5E8';
+  const activeBackground = isDarkTheme ? colors.primary : '#DB324C';
+  const iconColor = isDarkTheme ? colors.white : '#800427';
+  const activeIconColor = colors.white;
 
   return (
-    <View style={styles.bottomBar}>
+    <View
+      style={[
+        styles.bottomBar,
+        {
+          backgroundColor: barBackground,
+          borderColor: isDarkTheme ? colors.primary : '#E8AAB9',
+        },
+      ]}
+    >
       {/* metodos de estudio */}
       <Pressable
         style={[
           styles.navItem,
-          activeScreen === 'StudyMethods' && styles.activeNavItem,
+          activeScreen === 'StudyMethods' && {
+            backgroundColor: activeBackground,
+          },
         ]}
         onPress={onStudyMethods ?? (() => navigation.navigate('StudyMethods'))}
         accessibilityLabel="Métodos de estudio"
@@ -47,7 +56,7 @@ export default function BottomNavigation({
         <Lucide
           name="lightbulb"
           size={24}
-          color={activeScreen === 'StudyMethods' ? COLORS.white : COLORS.text}
+          color={activeScreen === 'StudyMethods' ? activeIconColor : iconColor}
         />
       </Pressable>
 
@@ -55,14 +64,16 @@ export default function BottomNavigation({
       <Pressable
         style={[
           styles.navItem,
-          activeScreen === 'Tasks' && styles.activeNavItem,
+          activeScreen === 'Tasks' && {
+            backgroundColor: activeBackground,
+          },
         ]}
         onPress={onTasks}
       >
         <Lucide
           name="notebook-pen"
           size={24}
-          color={activeScreen === 'Tasks' ? COLORS.white : COLORS.text}
+          color={activeScreen === 'Tasks' ? activeIconColor : iconColor}
         />
       </Pressable>
 
@@ -70,14 +81,16 @@ export default function BottomNavigation({
       <Pressable
         style={[
           styles.navItem,
-          activeScreen === 'Home' && styles.activeNavItem,
+          activeScreen === 'Home' && {
+            backgroundColor: activeBackground,
+          },
         ]}
         onPress={onHome}
       >
         <Lucide
           name="house"
           size={26}
-          color={activeScreen === 'Home' ? COLORS.white : COLORS.text}
+          color={activeScreen === 'Home' ? activeIconColor : iconColor}
         />
       </Pressable>
 
@@ -85,14 +98,16 @@ export default function BottomNavigation({
       <Pressable
         style={[
           styles.navItem,
-          activeScreen === 'Subjects' && styles.activeNavItem,
+          activeScreen === 'Subjects' && {
+            backgroundColor: activeBackground,
+          },
         ]}
         onPress={onSubjects}
       >
         <Lucide
           name="book-open"
           size={24}
-          color={activeScreen === 'Subjects' ? COLORS.white : COLORS.text}
+          color={activeScreen === 'Subjects' ? activeIconColor : iconColor}
         />
       </Pressable>
 
@@ -100,7 +115,9 @@ export default function BottomNavigation({
       <Pressable
         style={[
           styles.navItem,
-          activeScreen === 'Profile' && styles.activeNavItem,
+          activeScreen === 'Profile' && {
+            backgroundColor: activeBackground,
+          },
         ]}
         onPress={onProfile ?? (() => navigation.navigate('Profile'))}
         accessibilityLabel="Mi perfil"
@@ -108,14 +125,13 @@ export default function BottomNavigation({
         <Lucide
           name="user-round"
           size={24}
-          color={activeScreen === 'Profile' ? COLORS.white : COLORS.text}
+          color={activeScreen === 'Profile' ? activeIconColor : iconColor}
         />
       </Pressable>
     </View>
   );
 }
 
-// estilos
 const styles = StyleSheet.create({
   bottomBar: {
     position: 'absolute',
@@ -124,13 +140,11 @@ const styles = StyleSheet.create({
     right: 20,
     height: 69,
     borderRadius: 24,
-    backgroundColor: COLORS.wine,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     elevation: 10,
     borderWidth: 1,
-    borderColor: '#9A1640',
   },
   navItem: {
     width: 48,
@@ -139,7 +153,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activeNavItem: {
-    backgroundColor: COLORS.brightWine,
-  },
 });
+
+
+

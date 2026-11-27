@@ -1,7 +1,9 @@
-// Conectar Moodle con el enlace de exportación del calendario (iCal).
-// No se pide la contraseña del estudiante: el backend guarda el enlace cifrado
-// y revisa las entregas cada 30 minutos.
-import { useCallback, useState } from 'react';
+﻿// pantalla para conectar moodle
+// es la vista donde el estudiante conecta moodle con el enlace de exportacion del calendario (ical)
+// sirve para importar sus entregas y recibir avisos y recordatorios, sin pedir la contraseña del estudiante
+// el backend guarda el enlace cifrado y revisa las entregas cada 30 minutos
+
+import { useCallback, useMemo, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Lucide } from '@react-native-vector-icons/lucide';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -22,10 +24,17 @@ import {
 import type { RootStackParamList } from '../../../navigation/AppNavigator';
 import { apiRequest, isApiError } from '../../../services/api/api';
 import { FONTS } from '../../../core/theme/fonts';
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
+
+// propiedades de la pantalla de moodle
+// reciben los datos de navegacion de la pantalla ConnectMoodle
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ConnectMoodle'>;
 
-// Respuestas del backend (/integrations)
+// respuestas del backend (/integrations)
+// describen el estado de una plataforma conectada, el resultado de una sincronizacion y el de una conexion
+
 type Integration = {
   provider: 'moodle' | 'classroom';
   connected: boolean;
@@ -40,17 +49,8 @@ type SyncResult = { total: number; created: number; updated: number; notified: n
 
 type ConnectResponse = { message: string; integration: Integration; sync: SyncResult };
 
-const COLORS = {
-  background: '#10060A',
-  card: '#260A13',
-  wine: '#800427',
-  brightWine: '#AA0330',
-  darkWine: '#4E021A',
-  text: '#E9DDD3',
-  muted: '#C9B8B1',
-  soft: '#80666C',
-  border: '#572033',
-};
+// pasos para obtener el enlace
+// explican al estudiante como copiar el enlace del calendario desde moodle
 
 const STEPS = [
   'Entra a Moodle desde el navegador y abre el Calendario.',
@@ -59,6 +59,9 @@ const STEPS = [
   'Toca "Obtener URL del calendario" y copia el enlace que aparece.',
   'Pégalo aquí abajo y toca Conectar.',
 ];
+
+// formato de fecha y hora
+// convierte una fecha en texto corto para mostrar la ultima sincronizacion, o "Nunca" si no existe
 
 const formatDateTime = (value: string | null): string =>
   value
@@ -70,13 +73,33 @@ const formatDateTime = (value: string | null): string =>
       })
     : 'Nunca';
 
+// componente principal de conexion con moodle
+// administra el enlace, el estado de la conexion y las acciones de conectar, sincronizar y desconectar
+
 export default function ConnectMoodleScreen({ navigation }: Props) {
+  const { colors } = useAppTheme();
+
+  const COLORS = {
+    background: colors.background,
+    card: colors.surfaceDark,
+    wine: colors.primaryDark,
+    brightWine: colors.primary,
+    darkWine: colors.primaryDeep,
+    text: colors.text,
+    muted: colors.muted,
+    soft: colors.soft,
+    border: colors.border,
+  };
+
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [icalUrl, setIcalUrl] = useState('');
   const [moodle, setMoodle] = useState<Integration | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
 
-  // Consulta si Moodle ya está conectado
+  // consulta si moodle ya esta conectado
+  // pide el estado de las plataformas al backend y guarda el de moodle
+
   const loadStatus = useCallback(async () => {
     try {
       const response = await apiRequest<{ data: Integration[] }>('/integrations', { method: 'GET' });
@@ -91,14 +114,16 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
     }
   }, []);
 
-  // Recarga el estado cada vez que la pantalla toma el foco (mismo patrón que Materias)
+  // recarga el estado cada vez que la pantalla toma el foco (mismo patron que materias)
   useFocusEffect(
     useCallback(() => {
       loadStatus();
     }, [loadStatus])
   );
 
-  // Pega el enlace copiado en Moodle (botón "Pegar")
+  // pega el enlace copiado en moodle (boton "pegar")
+  // lee el portapapeles y lo escribe en el campo del enlace
+
   const pasteFromClipboard = async () => {
     const text = (await Clipboard.getStringAsync()).trim();
     if (!text) {
@@ -108,7 +133,9 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
     setIcalUrl(text);
   };
 
-  // Envía el enlace al backend: lo valida descargándolo y sincroniza de una vez
+  // envia el enlace al backend
+  // lo valida descargandolo y sincroniza de una vez
+
   const connect = async () => {
     const value = icalUrl.trim();
 
@@ -151,6 +178,9 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
     }
   };
 
+  // sincronizacion manual
+  // pide al backend que revise las entregas de moodle en ese momento y muestra el resultado
+
   const syncNow = async () => {
     try {
       setWorking(true);
@@ -175,6 +205,9 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
       setWorking(false);
     }
   };
+
+  // desconexion de moodle
+  // pide confirmacion y elimina la conexion junto con las tareas importadas de moodle
 
   const disconnect = () => {
     Alert.alert(
@@ -204,12 +237,21 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
     );
   };
 
+  // estado derivado de la conexion
+  // indica si moodle esta conectado y si necesita reconectarse
+
   const connected = Boolean(moodle?.connected);
   const needsReauth = moodle?.status === 'needs_reauth';
 
+  // renderizado de la pantalla de moodle
+  // organiza el boton de volver, el encabezado, el estado de la conexion y el formulario del enlace
+
   return (
     <View style={styles.container}>
-      {/* BOTÓN VOLVER */}
+      {
+        // boton volver
+        // regresa a la pantalla anterior
+      }
       <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
         <Lucide name="arrow-left" size={21} color={COLORS.text} />
       </Pressable>
@@ -219,6 +261,10 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {
+          // encabezado de la pantalla
+          // muestra el icono, el titulo y una descripcion de para que sirve la conexion
+        }
         <View style={styles.header}>
           <View style={styles.headerIcon}>
             <Lucide name="school" size={26} color={COLORS.brightWine} />
@@ -233,7 +279,10 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
           <ActivityIndicator color={COLORS.brightWine} style={{ marginTop: 30 }} />
         ) : (
           <>
-            {/* ESTADO DE LA CONEXIÓN */}
+            {
+              // estado de la conexion
+              // muestra si moodle esta conectado, la ultima sincronizacion y las acciones de sincronizar y desconectar
+            }
             {connected && (
               <View style={styles.card}>
                 <View style={styles.statusRow}>
@@ -276,7 +325,10 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
               </View>
             )}
 
-            {/* PASOS PARA OBTENER EL ENLACE */}
+            {
+              // pasos para obtener el enlace
+              // se muestran cuando moodle no esta conectado o necesita reconectarse
+            }
             {(!connected || needsReauth) && (
               <>
                 <View style={styles.card}>
@@ -291,6 +343,10 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
                   ))}
                 </View>
 
+                {
+                  // campo del enlace
+                  // permite pegar o escribir el enlace del calendario y lo envia al conectar
+                }
                 <View style={styles.labelRow}>
                   <Text style={styles.label}>Enlace del calendario</Text>
                   <Pressable
@@ -320,6 +376,10 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
                   Acepta enlaces https:// o webcal://. El enlace es privado: lo guardamos cifrado y nunca pedimos tu contraseña.
                 </Text>
 
+                {
+                  // boton de conectar
+                  // envia el enlace y muestra un indicador mientras se procesa la solicitud
+                }
                 <Pressable
                   style={[styles.buttonWrapper, working && { opacity: 0.6 }]}
                   onPress={connect}
@@ -347,213 +407,230 @@ export default function ConnectMoodleScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
+// estilos de la pantalla de moodle
+// definen la distribucion, dimensiones, colores, tipografias y apariencia visual de todos los elementos de la interfaz
 
-  backButton: {
-    position: 'absolute',
-    top: 52,
-    left: 20,
-    zIndex: 10,
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: COLORS.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+function createStyles(colors: ThemeColors) {
+  const COLORS = {
+    background: colors.background,
+    card: colors.surfaceDark,
+    wine: colors.primaryDark,
+    brightWine: colors.primary,
+    darkWine: colors.primaryDeep,
+    text: colors.text,
+    muted: colors.muted,
+    soft: colors.soft,
+    border: colors.border,
+  };
 
-  content: {
-    paddingTop: 110,
-    paddingHorizontal: 22,
-    paddingBottom: 50,
-  },
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
 
-  header: {
-    alignItems: 'center',
-    marginBottom: 22,
-  },
+    backButton: {
+      position: 'absolute',
+      top: 52,
+      left: 20,
+      zIndex: 10,
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: COLORS.card,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  headerIcon: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
-    backgroundColor: COLORS.darkWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
+    content: {
+      paddingTop: 110,
+      paddingHorizontal: 22,
+      paddingBottom: 50,
+    },
 
-  title: {
-    fontFamily: FONTS.title,
-    fontSize: 34,
-    color: COLORS.text,
-    letterSpacing: 1,
-  },
+    header: {
+      alignItems: 'center',
+      marginBottom: 22,
+    },
 
-  subtitle: {
-    fontFamily: FONTS.body,
-    fontSize: 14,
-    color: COLORS.muted,
-    textAlign: 'center',
-    lineHeight: 21,
-    marginTop: 6,
-  },
+    headerIcon: {
+      width: 58,
+      height: 58,
+      borderRadius: 18,
+      backgroundColor: COLORS.darkWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 12,
+    },
 
-  card: {
-    backgroundColor: COLORS.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 18,
-    marginBottom: 20,
-  },
+    title: {
+      fontFamily: FONTS.title,
+      fontSize: 34,
+      color: COLORS.text,
+      letterSpacing: 1,
+    },
 
-  cardTitle: {
-    fontFamily: FONTS.title,
-    fontSize: 20,
-    color: COLORS.text,
-    marginBottom: 12,
-    letterSpacing: 0.5,
-  },
+    subtitle: {
+      fontFamily: FONTS.body,
+      fontSize: 14,
+      color: COLORS.muted,
+      textAlign: 'center',
+      lineHeight: 21,
+      marginTop: 6,
+    },
 
-  stepRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 12,
-  },
+    card: {
+      backgroundColor: COLORS.card,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      padding: 18,
+      marginBottom: 20,
+    },
 
-  stepNumber: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: COLORS.darkWine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+    cardTitle: {
+      fontFamily: FONTS.title,
+      fontSize: 20,
+      color: COLORS.text,
+      marginBottom: 12,
+      letterSpacing: 0.5,
+    },
 
-  stepNumberText: {
-    fontFamily: FONTS.bodyBold,
-    fontSize: 13,
-    color: COLORS.text,
-  },
+    stepRow: {
+      flexDirection: 'row',
+      gap: 12,
+      marginBottom: 12,
+    },
 
-  stepText: {
-    flex: 1,
-    fontFamily: FONTS.body,
-    fontSize: 14,
-    color: COLORS.muted,
-    lineHeight: 20,
-  },
+    stepNumber: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      backgroundColor: COLORS.darkWine,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  label: {
-    fontFamily: FONTS.medium,
-    fontSize: 14,
-    color: COLORS.text,
-    marginBottom: 8,
-  },
+    stepNumberText: {
+      fontFamily: FONTS.bodyBold,
+      fontSize: 13,
+      color: COLORS.text,
+    },
 
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+    stepText: {
+      flex: 1,
+      fontFamily: FONTS.body,
+      fontSize: 14,
+      color: COLORS.muted,
+      lineHeight: 20,
+    },
 
-  pasteButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginBottom: 8,
-    borderRadius: 10,
-    backgroundColor: COLORS.darkWine,
-  },
+    label: {
+      fontFamily: FONTS.medium,
+      fontSize: 14,
+      color: COLORS.text,
+      marginBottom: 8,
+    },
 
-  input: {
-    minHeight: 80,
-    backgroundColor: COLORS.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    color: COLORS.text,
-    fontFamily: FONTS.body,
-    fontSize: 13,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    textAlignVertical: 'top',
-  },
+    labelRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
 
-  hint: {
-    fontFamily: FONTS.body,
-    fontSize: 12,
-    color: COLORS.soft,
-    lineHeight: 17,
-    marginTop: 8,
-    marginBottom: 22,
-  },
+    pasteButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      marginBottom: 8,
+      borderRadius: 10,
+      backgroundColor: COLORS.darkWine,
+    },
 
-  buttonWrapper: {
-    borderRadius: 14,
-    overflow: 'hidden',
-  },
+    input: {
+      minHeight: 80,
+      backgroundColor: COLORS.card,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      color: COLORS.text,
+      fontFamily: FONTS.body,
+      fontSize: 13,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      textAlignVertical: 'top',
+    },
 
-  button: {
-    paddingVertical: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+    hint: {
+      fontFamily: FONTS.body,
+      fontSize: 12,
+      color: COLORS.soft,
+      lineHeight: 17,
+      marginTop: 8,
+      marginBottom: 22,
+    },
 
-  buttonText: {
-    fontFamily: FONTS.title,
-    fontSize: 22,
-    color: COLORS.text,
-    letterSpacing: 1,
-  },
+    buttonWrapper: {
+      borderRadius: 14,
+      overflow: 'hidden',
+    },
 
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
+    button: {
+      paddingVertical: 15,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  statusTitle: {
-    fontFamily: FONTS.title,
-    fontSize: 22,
-    color: COLORS.text,
-  },
+    buttonText: {
+      fontFamily: FONTS.title,
+      fontSize: 22,
+      color: COLORS.text,
+      letterSpacing: 1,
+    },
 
-  statusText: {
-    fontFamily: FONTS.body,
-    fontSize: 13,
-    color: COLORS.muted,
-    marginBottom: 4,
-  },
+    statusRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 8,
+    },
 
-  actionsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
-  },
+    statusTitle: {
+      fontFamily: FONTS.title,
+      fontSize: 22,
+      color: COLORS.text,
+    },
 
-  secondaryButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: COLORS.darkWine,
-  },
+    statusText: {
+      fontFamily: FONTS.body,
+      fontSize: 13,
+      color: COLORS.muted,
+      marginBottom: 4,
+    },
 
-  secondaryText: {
-    fontFamily: FONTS.medium,
-    fontSize: 13,
-    color: COLORS.text,
-  },
-});
+    actionsRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginTop: 14,
+    },
+
+    secondaryButton: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      paddingVertical: 11,
+      borderRadius: 12,
+      backgroundColor: COLORS.darkWine,
+    },
+
+    secondaryText: {
+      fontFamily: FONTS.medium,
+      fontSize: 13,
+      color: COLORS.text,
+    },
+  });
+}

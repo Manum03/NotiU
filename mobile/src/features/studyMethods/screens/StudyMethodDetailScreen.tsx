@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Circle, Defs, RadialGradient, Stop, Line } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -20,10 +20,26 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import type { RootStackParamList } from '../../../navigation/AppNavigator';
 import { FONTS } from '../../../core/theme/fonts';
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 import BottomNavigation from '../../home/components/BottomNavigation';
 import FlashcardsActivityScreen from './FlashcardsActivityScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'StudyMethodDetail'>;
+
+type StudyMethodColors = Pick<
+  ThemeColors,
+  | 'background'
+  | 'text'
+  | 'muted'
+  | 'soft'
+  | 'border'
+  | 'white'
+> & {
+  card: string;
+  wine: string;
+  brightWine: string;
+};
 type ActiveRecallQuestion = {
   id: string;
   topic: string;
@@ -56,17 +72,6 @@ type FeynmanExplanation = {
   doubts: string;
   simplified: string;
   createdAt: string;
-};
-
-const COLORS = {
-  background: '#10060A',
-  card: '#3A101D',
-  wine: '#4E021A',
-  brightWine: '#AA0330',
-  text: '#E9DDD3',
-  muted: '#C9B8B1',
-  soft: '#80666C',
-  border: '#743047',
 };
 
 const METHODS: Record<string, {
@@ -230,6 +235,107 @@ function formatTime(seconds: number) {
 }
 
 export default function StudyMethodDetailScreen({ route, navigation }: Props) {
+  const { colors } = useAppTheme();
+  const isDarkTheme = colors.background.toUpperCase() === '#10060A';
+
+  const methodPalettes: Record<string, {
+    background: string;
+    card: string;
+    wine: string;
+    accent: string;
+    border: string;
+    muted: string;
+    soft: string;
+  }> = {
+    pomodoro: {
+      background: '#FFF0F2',
+      card: '#FCE5E8',
+      wine: '#F8D1D9',
+      accent: '#C94F70',
+      border: '#E8AAB9',
+      muted: '#754653',
+      soft: '#956472',
+    },
+    cornell: {
+      background: '#FFF0EC',
+      card: '#FBE3DC',
+      wine: '#F5D2C9',
+      accent: '#C66B4F',
+      border: '#E9B6A6',
+      muted: '#765044',
+      soft: '#987264',
+    },
+    feynman: {
+      background: '#F9F0F5',
+      card: '#F2E2EB',
+      wine: '#EBD2E0',
+      accent: '#A85F88',
+      border: '#D9B2C9',
+      muted: '#704B62',
+      soft: '#927087',
+    },
+    flashcards: {
+      background: '#F1EFFA',
+      card: '#E8E4F4',
+      wine: '#DCD7EC',
+      accent: '#7466B0',
+      border: '#BDB5DE',
+      muted: '#514A72',
+      soft: '#777095',
+    },
+    'active-recall': {
+      background: '#FCEEF1',
+      card: '#F6DCE4',
+      wine: '#EFCBD8',
+      accent: '#B64F70',
+      border: '#E4A8BA',
+      muted: '#754455',
+      soft: '#956575',
+    },
+    'spaced-repetition': {
+      background: '#F7EFF8',
+      card: '#EDE0F0',
+      wine: '#E2D1E8',
+      accent: '#9663A8',
+      border: '#CFB1D8',
+      muted: '#634B70',
+      soft: '#846B90',
+    },
+    mnemonics: {
+      background: '#FFF1ED',
+      card: '#F9E1D8',
+      wine: '#F1D0C5',
+      accent: '#C66D52',
+      border: '#E9B7A8',
+      muted: '#785044',
+      soft: '#987263',
+    },
+    sq3r: {
+      background: '#F4EFF8',
+      card: '#E9E1F1',
+      wine: '#DCD0E8',
+      accent: '#7864A8',
+      border: '#BDB2D8',
+      muted: '#554B73',
+      soft: '#786D96',
+    },
+  };
+
+  const palette = methodPalettes[route.params.methodId] ?? methodPalettes.pomodoro;
+
+  const COLORS: StudyMethodColors = {
+    background: isDarkTheme ? colors.background : palette.background,
+    card: isDarkTheme ? colors.surfaceDark : palette.card,
+    wine: isDarkTheme ? colors.primaryDark : palette.wine,
+    brightWine: isDarkTheme ? colors.primary : palette.accent,
+    text: isDarkTheme ? colors.text : '#40232D',
+    muted: isDarkTheme ? colors.muted : palette.muted,
+    soft: isDarkTheme ? colors.soft : palette.soft,
+    border: isDarkTheme ? colors.border : palette.border,
+    white: colors.white,
+  };
+
+  const styles = useMemo(() => createStyles(COLORS), [colors, route.params.methodId]);
   const method = METHODS[route.params.methodId];
 
     const [secondsLeft, setSecondsLeft] = useState(25 * 60);
@@ -415,9 +521,9 @@ export default function StudyMethodDetailScreen({ route, navigation }: Props) {
         if (latest) {
           setActiveCornellSheetId(latest.id);
           setCornellTopic(latest.topic || '');
-          setCornellKeywords((latest.keywords || '').replace(/^◦\s?/, ''));
-          setCornellNotes((latest.notes || '').replace(/^◦\s?/, ''));
-          setCornellSummary((latest.summary || '').replace(/^◦\s?/, ''));
+          setCornellKeywords((latest.keywords || '').replace(/^•\s?/, ''));
+          setCornellNotes((latest.notes || '').replace(/^•\s?/, ''));
+          setCornellSummary((latest.summary || '').replace(/^•\s?/, ''));
         }
       })
       .catch(error => console.warn('Error al recuperar apuntes Cornell:', error))
@@ -807,9 +913,9 @@ const saveCornellNotes = async () => {
   const openCornellSheet = (sheet: CornellSheet) => {
     setActiveCornellSheetId(sheet.id);
     setCornellTopic(sheet.topic || '');
-    setCornellKeywords((sheet.keywords || '').replace(/^◦\s?/, ''));
-    setCornellNotes((sheet.notes || '').replace(/^◦\s?/, ''));
-    setCornellSummary((sheet.summary || '').replace(/^◦\s?/, ''));
+    setCornellKeywords((sheet.keywords || '').replace(/^•\s?/, ''));
+    setCornellNotes((sheet.notes || '').replace(/^•\s?/, ''));
+    setCornellSummary((sheet.summary || '').replace(/^•\s?/, ''));
     setCornellSaveMessage('');
   };
 
@@ -949,19 +1055,19 @@ const saveCornellNotes = async () => {
     updateText: (value: string) => void,
   ) => {
     // Proteger la primera viñeta.
-    if (!text.startsWith('◦ ')) {
-      text = `◦ ${text.replace(/^◦?\s?/, '')}`;
+    if (!text.startsWith('• ')) {
+      text = `• ${text.replace(/^•?\s?/, '')}`;
     }
 
     if (text.endsWith('\n') && text.length > previousText.length) {
       // Eliminar una viñeta secundaria vacía al pulsar Enter otra vez.
-      if (previousText.endsWith('\n◦ ')) {
+      if (previousText.endsWith('\n• ')) {
         updateText(previousText.slice(0, -3));
         return;
       }
 
       // Todas las viñetas empiezan exactamente en la misma columna.
-      updateText(`${text}◦ `);
+      updateText(`${text}• `);
       return;
     }
 
@@ -1025,7 +1131,7 @@ const saveCornellNotes = async () => {
     return (
       <View style={styles.container}>
         <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Lucide name="arrow-left" size={27} color="#AA0330" />
+          <Lucide name="arrow-left" size={27} color={COLORS.brightWine} />
           <Text style={styles.backText}>VOLVER</Text>
         </Pressable>
         <Text style={styles.errorText}>No se encontró este método de estudio.</Text>
@@ -1053,7 +1159,7 @@ const saveCornellNotes = async () => {
         contentContainerStyle={styles.content}
       >
         <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Lucide name="arrow-left" size={27} color="#AA0330" />
+          <Lucide name="arrow-left" size={27} color={COLORS.brightWine} />
           <Text style={styles.backText}>VOLVER A MÉTODOS</Text>
         </Pressable>
 
@@ -1067,9 +1173,9 @@ const saveCornellNotes = async () => {
           >
             <Defs>
               <RadialGradient id="studyMethodGlow" cx="50%" cy="50%" rx="50%" ry="50%">
-                <Stop offset="0%" stopColor="#AA0330" stopOpacity={0.27} />
-                <Stop offset="55%" stopColor="#AA0330" stopOpacity={0.12} />
-                <Stop offset="100%" stopColor="#AA0330" stopOpacity={0} />
+                <Stop offset="0%" stopColor={COLORS.brightWine} stopOpacity={0.27} />
+                <Stop offset="55%" stopColor={COLORS.brightWine} stopOpacity={0.12} />
+                <Stop offset="100%" stopColor={COLORS.brightWine} stopOpacity={0} />
               </RadialGradient>
             </Defs>
             <Circle cx="170" cy="170" r="170" fill="url(#studyMethodGlow)" />
@@ -1120,7 +1226,7 @@ const saveCornellNotes = async () => {
                   cx="109"
                   cy="109"
                   r="101"
-                  stroke={phase === 'focus' ? COLORS.brightWine : '#C9B8B1'}
+                  stroke={phase === 'focus' ? COLORS.brightWine : COLORS.muted}
                   strokeWidth="7"
                   fill="none"
                   strokeLinecap="round"
@@ -1211,7 +1317,7 @@ const saveCornellNotes = async () => {
             </View>
           ))}
         </View>
-        {route.params.methodId === 'sq3r' && <SQ3RActivity />}
+        {route.params.methodId === 'sq3r' && <SQ3RActivity palette={COLORS} />}
 
         {route.params.methodId === 'active-recall' && (
           <View style={styles.section}>
@@ -2186,7 +2292,7 @@ const saveCornellNotes = async () => {
               <Text style={styles.sectionTitle}>MIS TARJETAS</Text>
             </View>
 
-            <FlashcardsActivityScreen embedded />
+            <FlashcardsActivityScreen embedded palette={COLORS} />
           </View>
         )}
         {route.params.methodId === 'feynman' && (
@@ -2428,7 +2534,7 @@ const saveCornellNotes = async () => {
                   style={styles.cornellRuledInput}
                   value={cornellKeywords}
                   onChangeText={text => handleCornellInput(text, cornellKeywords, setCornellKeywords)}
-                  placeholder="◦ Escribe aquí..."
+                  placeholder="• Escribe aquí..."
                   placeholderTextColor={COLORS.soft}
                   multiline
                   textAlignVertical="top"
@@ -2446,7 +2552,7 @@ const saveCornellNotes = async () => {
                   style={styles.cornellRuledInput}
                   value={cornellNotes}
                   onChangeText={text => handleCornellInput(text, cornellNotes, setCornellNotes)}
-                  placeholder="◦ Desarrolla tus apuntes..."
+                  placeholder="• Desarrolla tus apuntes..."
                   placeholderTextColor={COLORS.soft}
                   multiline
                   textAlignVertical="top"
@@ -2466,7 +2572,7 @@ const saveCornellNotes = async () => {
               style={styles.cornellSummaryLine}
               value={cornellSummary}
               onChangeText={text => handleCornellInput(text, cornellSummary, setCornellSummary)}
-              placeholder="◦ Resume las ideas principales..."
+              placeholder="• Resume las ideas principales..."
               placeholderTextColor={COLORS.soft}
               multiline
               textAlignVertical="top"
@@ -2578,7 +2684,7 @@ const saveCornellNotes = async () => {
         </View>
 
         {route.params.methodId === 'mnemonics' && (
-          <MnemonicsMatchingActivity />
+          <MnemonicsMatchingActivity palette={COLORS} />
         )}
         {method.videoId && (
           <View style={styles.section}>
@@ -2709,7 +2815,9 @@ const saveCornellNotes = async () => {
   );
 }
 
-function SQ3RActivity() {
+function SQ3RActivity({ palette }: { palette: StudyMethodColors }) {
+  const COLORS = palette;
+
   type SQ3RSession = {
     id: string;
     title: string;
@@ -3195,7 +3303,7 @@ function SQ3RActivity() {
           <View style={{
             width: '100%',
             maxWidth: 360,
-            backgroundColor: '#260A13',
+            backgroundColor: COLORS.card,
             borderRadius: 22,
             borderWidth: 1,
             borderColor: COLORS.border,
@@ -3206,9 +3314,9 @@ function SQ3RActivity() {
               width: 58,
               height: 58,
               borderRadius: 19,
-              backgroundColor: 'rgba(170,3,48,0.16)',
+              backgroundColor: COLORS.brightWine + '29',
               borderWidth: 1,
-              borderColor: 'rgba(170,3,48,0.38)',
+              borderColor: COLORS.brightWine + '61',
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: 17,
@@ -3294,7 +3402,8 @@ function SQ3RActivity() {
     </View>
   );
 }
-function MnemonicsMatchingActivity() {
+function MnemonicsMatchingActivity({ palette }: { palette: StudyMethodColors }) {
+  const COLORS = palette;
   const [pairs, setPairs] = useState<{ id: string; word: string; association: string }[]>([]);
   const [word, setWord] = useState('');
   const [association, setAssociation] = useState('');
@@ -3446,15 +3555,15 @@ function MnemonicsMatchingActivity() {
 
   return (
     <View style={{
-      backgroundColor: '#260A13',
+      backgroundColor: COLORS.card,
       borderWidth: 1,
-      borderColor: '#743047',
+      borderColor: COLORS.border,
       borderRadius: 18,
       padding: 16,
       marginTop: 22,
     }}>
       <Text style={{
-        color: '#AA0330',
+        color: COLORS.brightWine,
         fontSize: 12,
         fontFamily: FONTS.bodyBold,
         letterSpacing: 1.5,
@@ -3464,7 +3573,7 @@ function MnemonicsMatchingActivity() {
       </Text>
 
       <Text style={{
-        color: '#E9DDD3',
+        color: COLORS.text,
         fontFamily: FONTS.title,
         fontSize: 24,
         marginBottom: 7,
@@ -3473,7 +3582,7 @@ function MnemonicsMatchingActivity() {
       </Text>
 
       <Text style={{
-        color: '#C9B8B1',
+        color: COLORS.muted,
         fontFamily: FONTS.body,
         fontSize: 13,
         lineHeight: 20,
@@ -3490,14 +3599,14 @@ function MnemonicsMatchingActivity() {
             value={word}
             onChangeText={setWord}
             placeholder="Palabra o concepto"
-            placeholderTextColor="#80666C"
+            placeholderTextColor={COLORS.soft}
             style={{
-              backgroundColor: '#10060A',
-              borderColor: '#572033',
+              backgroundColor: COLORS.background,
+              borderColor: COLORS.border,
               borderWidth: 1,
               borderRadius: 12,
               padding: 13,
-              color: '#E9DDD3',
+              color: COLORS.text,
               fontFamily: FONTS.body,
               marginBottom: 10,
             }}
@@ -3507,14 +3616,14 @@ function MnemonicsMatchingActivity() {
             value={association}
             onChangeText={setAssociation}
             placeholder="Su asociación o significado"
-            placeholderTextColor="#80666C"
+            placeholderTextColor={COLORS.soft}
             style={{
-              backgroundColor: '#10060A',
-              borderColor: '#572033',
+              backgroundColor: COLORS.background,
+              borderColor: COLORS.border,
               borderWidth: 1,
               borderRadius: 12,
               padding: 13,
-              color: '#E9DDD3',
+              color: COLORS.text,
               fontFamily: FONTS.body,
               marginBottom: 10,
             }}
@@ -3523,15 +3632,15 @@ function MnemonicsMatchingActivity() {
           <Pressable
             onPress={addPair}
             style={{
-              backgroundColor: '#4E021A',
+              backgroundColor: COLORS.wine,
               borderWidth: 1,
-              borderColor: '#AA0330',
+              borderColor: COLORS.brightWine,
               borderRadius: 12,
               padding: 13,
               alignItems: 'center',
             }}
           >
-            <Text style={{ color: '#E9DDD3', fontFamily: FONTS.bodyBold }}>
+            <Text style={{ color: COLORS.text, fontFamily: FONTS.bodyBold }}>
               + AGREGAR PAREJA
             </Text>
           </Pressable>
@@ -3541,19 +3650,19 @@ function MnemonicsMatchingActivity() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              backgroundColor: '#351321',
+              backgroundColor: COLORS.card,
               borderRadius: 11,
               borderWidth: 1,
-              borderColor: '#572033',
+              borderColor: COLORS.border,
               padding: 12,
               marginTop: 9,
             }}>
               <View style={{ flex: 1, paddingRight: 8 }}>
-                <Text style={{ color: '#E9DDD3', fontFamily: FONTS.bodyBold }}>
+                <Text style={{ color: COLORS.text, fontFamily: FONTS.bodyBold }}>
                   {index + 1}. {pair.word}
                 </Text>
                 <Text style={{
-                  color: '#C9B8B1',
+                  color: COLORS.muted,
                   fontFamily: FONTS.body,
                   fontSize: 12,
                   marginTop: 3,
@@ -3567,7 +3676,7 @@ function MnemonicsMatchingActivity() {
                 hitSlop={10}
                 style={{ padding: 7 }}
               >
-                <Lucide name="trash-2" size={18} color="#AA0330" />
+                <Lucide name="trash-2" size={18} color={COLORS.brightWine} />
               </Pressable>
             </View>
           ))}
@@ -3575,14 +3684,14 @@ function MnemonicsMatchingActivity() {
           <Pressable
             onPress={startActivity}
             style={{
-              backgroundColor: '#AA0330',
+              backgroundColor: COLORS.brightWine,
               borderRadius: 13,
               padding: 15,
               alignItems: 'center',
               marginTop: 17,
             }}
           >
-            <Text style={{ color: '#FFFFFF', fontFamily: FONTS.bodyBold }}>
+            <Text style={{ color: COLORS.white, fontFamily: FONTS.bodyBold }}>
               COMENZAR ACTIVIDAD
             </Text>
           </Pressable>
@@ -3594,10 +3703,10 @@ function MnemonicsMatchingActivity() {
             justifyContent: 'space-between',
             marginBottom: 10,
           }}>
-            <Text style={{ color: '#C9B8B1', fontSize: 11, fontFamily: FONTS.bodyBold }}>
+            <Text style={{ color: COLORS.muted, fontSize: 11, fontFamily: FONTS.bodyBold }}>
               CONCEPTOS
             </Text>
-            <Text style={{ color: '#C9B8B1', fontSize: 11, fontFamily: FONTS.bodyBold }}>
+            <Text style={{ color: COLORS.muted, fontSize: 11, fontFamily: FONTS.bodyBold }}>
               ASOCIACIONES
             </Text>
           </View>
@@ -3628,7 +3737,7 @@ function MnemonicsMatchingActivity() {
                     y1={leftIndex * rowHeight + rowHeight / 2}
                     x2={boardWidth * 0.57}
                     y2={rightIndex * rowHeight + rowHeight / 2}
-                    stroke="#AA0330"
+                    stroke={COLORS.brightWine}
                     strokeWidth={3}
                     strokeLinecap="round"
                   />
@@ -3641,7 +3750,7 @@ function MnemonicsMatchingActivity() {
                   y1={Math.floor(activeLine.startY / rowHeight) * rowHeight + rowHeight / 2}
                   x2={Math.max(0, Math.min(boardWidth, activeLine.x))}
                   y2={activeLine.y}
-                  stroke="#E9DDD3"
+                  stroke={COLORS.text}
                   strokeWidth={3}
                   strokeLinecap="round"
                 />
@@ -3670,14 +3779,14 @@ function MnemonicsMatchingActivity() {
                       height: rowHeight - 5,
                       marginBottom: 5,
                       justifyContent: 'center',
-                      backgroundColor: connected ? '#4E021A' : '#351321',
+                      backgroundColor: connected ? COLORS.wine : COLORS.card,
                       borderWidth: 1,
-                      borderColor: connected ? '#AA0330' : '#572033',
+                      borderColor: connected ? COLORS.brightWine : COLORS.border,
                       borderRadius: 11,
                       paddingHorizontal: 7,
                     }}>
                       <Text style={{
-                        color: '#E9DDD3',
+                        color: COLORS.text,
                         fontFamily: FONTS.bodyBold,
                         fontSize: 12,
                         textAlign: 'center',
@@ -3698,14 +3807,14 @@ function MnemonicsMatchingActivity() {
                       height: rowHeight - 5,
                       marginBottom: 5,
                       justifyContent: 'center',
-                      backgroundColor: connected ? '#4E021A' : '#351321',
+                      backgroundColor: connected ? COLORS.wine : COLORS.card,
                       borderWidth: 1,
-                      borderColor: connected ? '#AA0330' : '#572033',
+                      borderColor: connected ? COLORS.brightWine : COLORS.border,
                       borderRadius: 11,
                       paddingHorizontal: 7,
                     }}>
                       <Text style={{
-                        color: '#E9DDD3',
+                        color: COLORS.text,
                         fontFamily: FONTS.body,
                         fontSize: 11,
                         textAlign: 'center',
@@ -3720,7 +3829,7 @@ function MnemonicsMatchingActivity() {
           </View>
 
           <Text style={{
-            color: '#80666C',
+            color: COLORS.soft,
             fontSize: 11,
             fontFamily: FONTS.body,
             textAlign: 'center',
@@ -3732,31 +3841,31 @@ function MnemonicsMatchingActivity() {
           <Pressable
             onPress={() => setChecked(true)}
             style={{
-              backgroundColor: '#AA0330',
+              backgroundColor: COLORS.brightWine,
               borderRadius: 12,
               padding: 14,
               alignItems: 'center',
               marginTop: 16,
             }}
           >
-            <Text style={{ color: '#FFFFFF', fontFamily: FONTS.bodyBold }}>
+            <Text style={{ color: COLORS.white, fontFamily: FONTS.bodyBold }}>
               COMPROBAR RESPUESTAS
             </Text>
           </Pressable>
 
           {checked && (
             <View style={{
-              backgroundColor: '#351321',
+              backgroundColor: COLORS.card,
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: '#743047',
+              borderColor: COLORS.border,
               padding: 13,
               marginTop: 12,
             }}>
-              <Text style={{ color: '#E9DDD3', fontFamily: FONTS.bodyBold }}>
+              <Text style={{ color: COLORS.text, fontFamily: FONTS.bodyBold }}>
                 Resultado: {correctCount} de {pairs.length} parejas correctas.
               </Text>
-              <Text style={{ color: '#C9B8B1', fontSize: 12, marginTop: 4 }}>
+              <Text style={{ color: COLORS.muted, fontSize: 12, marginTop: 4 }}>
                 {correctCount === pairs.length
                   ? '¡Excelente! Todas las asociaciones son correctas.'
                   : 'Puedes corregir las conexiones y comprobar nuevamente.'}
@@ -3772,11 +3881,11 @@ function MnemonicsMatchingActivity() {
                 padding: 12,
                 borderRadius: 11,
                 borderWidth: 1,
-                borderColor: '#AA0330',
+                borderColor: COLORS.brightWine,
                 alignItems: 'center',
               }}
             >
-              <Text style={{ color: '#E9DDD3', fontFamily: FONTS.bodyBold, fontSize: 11 }}>
+              <Text style={{ color: COLORS.text, fontFamily: FONTS.bodyBold, fontSize: 11 }}>
                 VOLVER A MEZCLAR
               </Text>
             </Pressable>
@@ -3792,11 +3901,11 @@ function MnemonicsMatchingActivity() {
                 flex: 1,
                 padding: 12,
                 borderRadius: 11,
-                backgroundColor: '#4E021A',
+                backgroundColor: COLORS.wine,
                 alignItems: 'center',
               }}
             >
-              <Text style={{ color: '#E9DDD3', fontFamily: FONTS.bodyBold, fontSize: 11 }}>
+              <Text style={{ color: COLORS.text, fontFamily: FONTS.bodyBold, fontSize: 11 }}>
                 EDITAR PAREJAS
               </Text>
             </Pressable>
@@ -3807,7 +3916,8 @@ function MnemonicsMatchingActivity() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(COLORS: StudyMethodColors) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -3827,7 +3937,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   backText: {
-    color: '#AA0330',
+    color: COLORS.brightWine,
     fontFamily: FONTS.bodyBold,
     fontSize: 15,
     letterSpacing: 1.2,
@@ -3872,7 +3982,7 @@ const styles = StyleSheet.create({
     marginTop: 13,
   },
   eyebrow: {
-    color: '#E9DDD3',
+    color: COLORS.text,
     fontFamily: FONTS.bodyBold,
     fontSize: 9,
     letterSpacing: 2.1,
@@ -3880,7 +3990,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   title: {
-    color: '#AA0330',
+    color: COLORS.brightWine,
     fontFamily: FONTS.title,
     fontSize: 35,
     lineHeight: 39,
@@ -3892,9 +4002,9 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.body,
     fontSize: 13,
     lineHeight: 22,
-    backgroundColor: '#241018',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: '#572033',
+    borderColor: COLORS.border,
     borderLeftWidth: 3,
     borderLeftColor: COLORS.brightWine,
     paddingVertical: 15,
@@ -3915,9 +4025,9 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 13,
-    backgroundColor: '#351321',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: '#743047',
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3932,9 +4042,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 11,
     gap: 13,
-    backgroundColor: '#241018',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: '#572033',
+    borderColor: COLORS.border,
     borderRadius: 15,
     paddingVertical: 14,
     paddingHorizontal: 13,
@@ -3945,7 +4055,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: COLORS.wine,
     borderWidth: 1,
-    borderColor: '#87405A',
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3962,10 +4072,10 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   exampleCard: {
-    backgroundColor: '#260A13',
+    backgroundColor: COLORS.card,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: '#743047',
+    borderColor: COLORS.border,
     borderLeftWidth: 3,
     borderLeftColor: COLORS.brightWine,
     padding: 18,
@@ -4167,7 +4277,7 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   activeRecallReviewButton: {
-    backgroundColor: '#351720',
+    backgroundColor: COLORS.card,
     borderColor: COLORS.border,
   },
   activeRecallNavigation: {
@@ -4213,7 +4323,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   activeRecallSelectedItem: {
-    backgroundColor: '#35121F',
+    backgroundColor: COLORS.card,
     borderRadius: 10,
   },
   activeRecallQuestionItemText: {
@@ -4246,9 +4356,9 @@ const styles = StyleSheet.create({
   activeRecallModalCard: {
     width: '100%',
     maxWidth: 390,
-    backgroundColor: '#260A13',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: '#743047',
+    borderColor: COLORS.border,
     borderRadius: 20,
     padding: 22,
     alignItems: 'center',
@@ -4257,9 +4367,9 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#3A101D',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: '#743047',
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 15,
@@ -4281,9 +4391,9 @@ const styles = StyleSheet.create({
   },
   activeRecallModalQuestion: {
     width: '100%',
-    backgroundColor: '#10060A',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: '#572033',
+    borderColor: COLORS.border,
     borderRadius: 11,
     padding: 12,
     marginBottom: 17,
@@ -4299,9 +4409,9 @@ const styles = StyleSheet.create({
     width: '100%',
     minHeight: 45,
     borderRadius: 10,
-    backgroundColor: '#800427',
+    backgroundColor: COLORS.wine,
     borderWidth: 1,
-    borderColor: '#AA0330',
+    borderColor: COLORS.brightWine,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
@@ -4317,7 +4427,7 @@ const styles = StyleSheet.create({
     minHeight: 42,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#572033',
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -4340,9 +4450,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   videoCard: {
-    backgroundColor: '#260A13',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: '#743047',
+    borderColor: COLORS.border,
     borderRadius: 17,
     padding: 14,
     overflow: 'hidden',
@@ -4358,7 +4468,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: COLORS.wine,
     borderWidth: 1,
-    borderColor: '#87405A',
+    borderColor: COLORS.border,
   },
   videoLinkText: {
     color: COLORS.text,
@@ -4394,7 +4504,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 18,
     marginBottom: 22,
-    backgroundColor: '#1B080F',
+    backgroundColor: COLORS.background,
     borderRadius: 109,
   },
   timerCircleContent: {
@@ -4434,7 +4544,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
   },
   cornellPaper: {
-    backgroundColor: '#10060A',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 5,
@@ -4536,7 +4646,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
     backgroundColor: 'transparent',
     borderBottomWidth: 1,
-    borderBottomColor: '#3A1824',
+    borderBottomColor: COLORS.border,
   },
   cornellSummaryLine: {
     color: COLORS.text,
@@ -4550,7 +4660,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
     backgroundColor: 'transparent',
     borderBottomWidth: 1,
-    borderBottomColor: '#3A1824',
+    borderBottomColor: COLORS.border,
   },
   cornellPaperFooter: {
     flexDirection: 'row',
@@ -4628,7 +4738,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 25,
     paddingHorizontal: 15,
-    backgroundColor: '#260A13',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -4653,7 +4763,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#260A13',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -4664,7 +4774,7 @@ const styles = StyleSheet.create({
   },
   cornellSavedCardActive: {
     borderColor: COLORS.brightWine,
-    backgroundColor: '#35101D',
+    backgroundColor: COLORS.card,
   },
   cornellSavedInfo: {
     flex: 1,
@@ -4701,9 +4811,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   feynmanPaper: {
-    backgroundColor: '#260A13',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: '#743047',
+    borderColor: COLORS.border,
     borderRadius: 14,
     padding: 18,
     marginBottom: 23,
@@ -4731,7 +4841,7 @@ const styles = StyleSheet.create({
     width: 39,
     height: 39,
     borderRadius: 12,
-    backgroundColor: '#35101D',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',
@@ -4794,7 +4904,7 @@ const styles = StyleSheet.create({
     minHeight: 42,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    backgroundColor: '#1B080F',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 8,
@@ -4806,9 +4916,9 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     minHeight: 125,
     padding: 11,
-    backgroundColor: '#1B080F',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: '#572033',
+    borderColor: COLORS.border,
     borderRadius: 9,
     textAlignVertical: 'top',
   },
@@ -4899,7 +5009,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 25,
     paddingHorizontal: 15,
-    backgroundColor: '#260A13',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -4926,7 +5036,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#260A13',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -4937,7 +5047,7 @@ const styles = StyleSheet.create({
   },
   feynmanSavedCardActive: {
     borderColor: COLORS.brightWine,
-    backgroundColor: '#35101D',
+    backgroundColor: COLORS.card,
   },
   feynmanSavedInfo: {
     flex: 1,
@@ -4980,9 +5090,9 @@ const styles = StyleSheet.create({
   deleteModalCard: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: '#260A13',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: '#743047',
+    borderColor: COLORS.border,
     borderRadius: 16,
     paddingHorizontal: 22,
     paddingTop: 25,
@@ -4993,9 +5103,9 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 17,
-    backgroundColor: '#4E021A',
+    backgroundColor: COLORS.wine,
     borderWidth: 1,
-    borderColor: '#800427',
+    borderColor: COLORS.wine,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 17,
@@ -5078,7 +5188,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 6,
     borderRadius: 5,
-    backgroundColor: '#572033',
+    backgroundColor: COLORS.border,
   },
   cycleDotActive: {
     backgroundColor: COLORS.brightWine,
@@ -5145,4 +5255,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 20,
   },
-});
+  });
+}
+
+
+
+
+
+

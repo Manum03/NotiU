@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,25 +18,46 @@ import { Lucide } from '@react-native-vector-icons/lucide';
 
 import type { RootStackParamList } from '../../../navigation/AppNavigator';
 import { FONTS } from '../../../core/theme/fonts';
+import { useAppTheme } from '../../../core/theme/ThemeProvider';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 import { apiRequest } from '../../../services/api/api';
 import { getSession } from '../../../services/storage/authStorage';
 import type { Subject, SubjectsResponse } from '../../subjects/types';
-import { COLORS } from '../../subjects/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddTask'>;
 type TaskType = 'tarea' | 'recordatorio' | 'nota';
 type TaskPriority = 'baja' | 'media' | 'alta';
+type TaskScreenColors = ThemeColors & {
+  card: string;
+  wine: string;
+  brightWine: string;
+  darkWine: string;
+  orange: string;
+};
+
+function getTaskScreenColors(colors: ThemeColors): TaskScreenColors {
+  return {
+    ...colors,
+    card: colors.surface,
+    wine: colors.primaryDark,
+    brightWine: colors.primary,
+    darkWine: colors.surfaceDark,
+    orange: colors.warning,
+  };
+}
 
 function OptionChip({
   label,
   selected,
   onPress,
   accentColor,
+  styles,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   accentColor: string;
+  styles: ReturnType<typeof createStyles>;
 }) {
   return (
     <Pressable
@@ -51,6 +72,9 @@ function OptionChip({
 }
 
 export default function AddTaskScreen({ navigation, route }: Props) {
+  const { colors } = useAppTheme();
+  const COLORS = getTaskScreenColors(colors);
+  const styles = useMemo(() => createStyles(COLORS), [COLORS]);
   const formMode = route.params?.type ?? 'tarea';
   const taskId = route.params?.taskId;
   const isEditing = Boolean(taskId);
@@ -74,37 +98,22 @@ const [newSubtask, setNewSubtask] = useState('');
           ? 'recordatorio'
           : 'tarea';
 
-  const palette = paletteCategory === 'recordatorio'
-    ? {
-        accent: '#A94B60',
-        border: '#783447',
-        field: '#211017',
-        label: '#DAB4BC',
-        placeholder: '#B18A95',
-      }
-    : paletteCategory === 'nota'
-      ? {
-          accent: '#C28DA5',
-          border: '#80666C',
-          field: '#1E1119',
-          label: '#D6B9C7',
-          placeholder: '#B99AA9',
-        }
-      : paletteCategory === 'checklist'
-        ? {
-            accent: '#80666C',
-            border: '#572033',
-            field: '#170A11',
-            label: '#C9B0BE',
-            placeholder: '#A98A9A',
-          }
-        : {
-            accent: '#AA0330',
-            border: '#800427',
-            field: '#1B080F',
-            label: '#E9B8C4',
-            placeholder: '#C99AA8',
-          };
+  const isDarkTheme = colors.background.toUpperCase() === '#10060A';
+
+  const typeAccents = {
+    nota: isDarkTheme ? '#E49AAF' : '#A84364',
+    recordatorio: isDarkTheme ? '#F08A78' : '#B94A3E',
+    checklist: isDarkTheme ? '#B99ACB' : '#76518C',
+    tarea: isDarkTheme ? '#E47D9B' : '#800427',
+  };
+
+  const palette = {
+    accent: typeAccents[paletteCategory],
+    border: colors.border,
+    field: colors.background,
+    label: colors.textSecondary,
+    placeholder: colors.soft,
+  };
 
   const [priority, setPriority] = useState<TaskPriority>('media');
   const [status, setStatus] = useState<
@@ -169,7 +178,7 @@ useEffect(() => { timeModeRef.current = timeMode; }, [timeMode]);
         const session = await getSession();
 
         if (!session?.token) {
-          throw new Error('No se encontró una sesión activa.');
+          throw new Error('No se encontrÃ³ una sesiÃ³n activa.');
         }
 
         const response = await apiRequest<{
@@ -210,7 +219,7 @@ useEffect(() => { timeModeRef.current = timeMode; }, [timeMode]);
         if (active) {
           Alert.alert(
             'No se pudo cargar',
-            error instanceof Error ? error.message : 'Inténtalo de nuevo.'
+            error instanceof Error ? error.message : 'IntÃ©ntalo de nuevo.'
           );
         }
       }
@@ -313,7 +322,7 @@ useEffect(() => { timeModeRef.current = timeMode; }, [timeMode]);
 
   const clockTouchStart = useRef({ x: 130, y: 130 });
 
-  // useState con inicialización perezosa: crea el PanResponder una sola vez sin leer refs durante el render
+  // useState con inicializaciÃ³n perezosa: crea el PanResponder una sola vez sin leer refs durante el render
   // Los callbacks leen refs solo durante el gesto, no en el render (falso positivo de la regla)
   // eslint-disable-next-line react-hooks/refs
   const [clockPanResponder] = useState(() =>
@@ -342,17 +351,17 @@ useEffect(() => { timeModeRef.current = timeMode; }, [timeMode]);
   );
   const saveTask = async () => {
     if (!title.trim()) {
-      Alert.alert('Falta el título', 'Escribe el nombre de la actividad.');
+      Alert.alert('Falta el tÃ­tulo', 'Escribe el nombre de la actividad.');
       return;
     }
 
     if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
-      Alert.alert('Fecha inválida', 'Usa el formato AAAA-MM-DD.');
+      Alert.alert('Fecha invÃ¡lida', 'Usa el formato AAAA-MM-DD.');
       return;
     }
 
     if (dueTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(dueTime)) {
-      Alert.alert('Hora inválida', 'Usa el formato de 24 horas, por ejemplo 14:30.');
+      Alert.alert('Hora invÃ¡lida', 'Usa el formato de 24 horas, por ejemplo 14:30.');
       return;
     }
 
@@ -361,7 +370,7 @@ useEffect(() => { timeModeRef.current = timeMode; }, [timeMode]);
       const session = await getSession();
 
       if (!session?.token) {
-        throw new Error('No se encontró una sesión activa.');
+        throw new Error('No se encontrÃ³ una sesiÃ³n activa.');
       }
 
       await apiRequest(isEditing ? `/tasks/${taskId}` : '/tasks', {
@@ -384,13 +393,13 @@ Alert.alert(
   isEditing ? 'Actividad actualizada' : 'Actividad creada',
   isEditing
     ? 'Los cambios se guardaron correctamente.'
-    : 'Se guardó correctamente.',
+    : 'Se guardÃ³ correctamente.',
   [{ text: 'Aceptar', onPress: () => navigation.goBack() }]
 );
     } catch (error) {
       Alert.alert(
         'No se pudo guardar',
-        error instanceof Error ? error.message : 'Inténtalo de nuevo.'
+        error instanceof Error ? error.message : 'IntÃ©ntalo de nuevo.'
       );
     } finally {
       setSaving(false);
@@ -444,7 +453,7 @@ Alert.alert(
         </View>
 
         <View style={[styles.formCard, { borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.label }]}>Información general</Text>
+          <Text style={[styles.sectionTitle, { color: palette.label }]}>InformaciÃ³n general</Text>
 
           <Text style={[styles.label, { color: palette.label }]}>
   {formMode === 'nota'
@@ -460,9 +469,9 @@ Alert.alert(
             onChangeText={setTitle}
             placeholder={
   formMode === 'nota'
-    ? 'Escribe tus ideas y apuntes aquí...'
+    ? 'Escribe tus ideas y apuntes aquÃ­...'
     : formMode === 'checklist'
-      ? 'Agrega una descripción para tu lista...'
+      ? 'Agrega una descripciÃ³n para tu lista...'
       : 'Describe lo que necesitas realizar...'
 }
             placeholderTextColor={palette.placeholder}
@@ -474,8 +483,8 @@ Alert.alert(
   {formMode === 'nota'
     ? 'Contenido de la nota'
     : formMode === 'checklist'
-      ? 'Descripción (opcional)'
-      : 'Descripción'}
+      ? 'DescripciÃ³n (opcional)'
+      : 'DescripciÃ³n'}
 </Text>
           <TextInput
             value={description}
@@ -574,12 +583,12 @@ Alert.alert(
     <Text style={[styles.label, { color: palette.label }]}>Tipo de actividad</Text>
 
     <View style={styles.optionsRow}>
-      <OptionChip accentColor={palette.accent}
+      <OptionChip styles={styles} accentColor={palette.accent}
         label="Tarea"
         selected={type === 'tarea'}
         onPress={() => setType('tarea')}
       />
-      <OptionChip accentColor={palette.accent}
+      <OptionChip styles={styles} accentColor={palette.accent}
         label="Recordatorio"
         selected={type === 'recordatorio'}
         onPress={() => setType('recordatorio')}
@@ -591,17 +600,17 @@ Alert.alert(
 
           <Text style={[styles.label, { color: palette.label }]}>Prioridad</Text>
           <View style={styles.optionsRow}>
-            <OptionChip accentColor={palette.accent}
+            <OptionChip styles={styles} accentColor={palette.accent}
               label="Baja"
               selected={priority === 'baja'}
               onPress={() => setPriority('baja')}
             />
-            <OptionChip accentColor={palette.accent}
+            <OptionChip styles={styles} accentColor={palette.accent}
               label="Media"
               selected={priority === 'media'}
               onPress={() => setPriority('media')}
             />
-            <OptionChip accentColor={palette.accent}
+            <OptionChip styles={styles} accentColor={palette.accent}
               label="Alta"
               selected={priority === 'alta'}
               onPress={() => setPriority('alta')}
@@ -615,7 +624,7 @@ Alert.alert(
   {formMode === 'nota'
     ? 'Puedes guardar esta nota dentro de una materia o mantenerla personal.'
     : formMode === 'recordatorio'
-      ? 'Relaciona este recordatorio con una materia o déjalo independiente.'
+      ? 'Relaciona este recordatorio con una materia o dÃ©jalo independiente.'
       : formMode === 'checklist'
         ? 'Puedes vincular esta lista a una materia o mantenerla independiente.'
         : 'Puedes asociar esta actividad a una materia o dejarla independiente.'}
@@ -625,13 +634,13 @@ Alert.alert(
             <ActivityIndicator color={palette.accent} style={styles.loader} />
           ) : (
             <View style={styles.subjectList}>
-              <OptionChip accentColor={palette.accent}
+              <OptionChip styles={styles} accentColor={palette.accent}
                 label="Sin materia"
                 selected={subjectId === null}
                 onPress={() => setSubjectId(null)}
               />
               {subjects.map((subject) => (
-                <OptionChip accentColor={palette.accent}
+                <OptionChip styles={styles} accentColor={palette.accent}
                   key={subject.id}
                   label={subject.name}
                   selected={subjectId === subject.id}
@@ -640,7 +649,7 @@ Alert.alert(
               ))}
               {!subjects.length && (
                 <Text style={styles.helper}>
-                  Todavía no tienes materias registradas.
+                  TodavÃ­a no tienes materias registradas.
                 </Text>
               )}
             </View>
@@ -659,7 +668,7 @@ Alert.alert(
       {formMode === 'recordatorio'
         ? 'Fecha del recordatorio'
         : formMode === 'checklist'
-          ? 'Fecha límite'
+          ? 'Fecha lÃ­mite'
           : 'Fecha de entrega'}
     </Text>
 
@@ -740,7 +749,7 @@ Alert.alert(
                     fontSize: 22,
                     fontWeight: '800',
                   }}>
-                    Elige un día
+                    Elige un dÃ­a
                   </Text>
                 </View>
 
@@ -865,7 +874,7 @@ Alert.alert(
                         borderColor: palette.accent,
                       }}>
                         <Text style={{
-                          color: selected ? '#18080D' : isToday ? palette.accent : COLORS.text,
+                          color: selected ? 'COLORS.white' : isToday ? palette.accent : COLORS.text,
                           fontSize: 13,
                           fontWeight: selected || isToday ? '900' : '500',
                         }}>
@@ -915,7 +924,7 @@ Alert.alert(
                   }}
                 >
                   <Text style={{
-                    color: '#18080D',
+                    color: 'COLORS.white',
                     fontSize: 11,
                     fontWeight: '900',
                   }}>
@@ -1002,7 +1011,7 @@ Alert.alert(
                   }}
                 >
                   <Text style={{
-                    color: timeMode === 'hour' ? '#18080D' : COLORS.text,
+                    color: timeMode === 'hour' ? 'COLORS.white' : COLORS.text,
                     fontSize: 30,
                     fontWeight: '900',
                   }}>
@@ -1030,7 +1039,7 @@ Alert.alert(
                   }}
                 >
                   <Text style={{
-                    color: timeMode === 'minute' ? '#18080D' : COLORS.text,
+                    color: timeMode === 'minute' ? 'COLORS.white' : COLORS.text,
                     fontSize: 30,
                     fontWeight: '900',
                   }}>
@@ -1051,7 +1060,7 @@ Alert.alert(
                       }}
                     >
                       <Text style={{
-                        color: period === value ? '#18080D' : COLORS.muted,
+                        color: period === value ? 'COLORS.white' : COLORS.muted,
                         fontSize: 11,
                         fontWeight: '900',
                       }}>
@@ -1177,7 +1186,7 @@ Alert.alert(
                       }}
                     >
                       <Text style={{
-                        color: active ? '#18080D' : COLORS.text,
+                        color: active ? 'COLORS.white' : COLORS.text,
                         fontSize: 12,
                         fontWeight: '800',
                       }}>
@@ -1233,7 +1242,7 @@ Alert.alert(
                   }}
                 >
                   <Text style={{
-                    color: '#18080D',
+                    color: 'COLORS.white',
                     fontSize: 11,
                     fontWeight: '900',
                   }}>
@@ -1279,7 +1288,9 @@ Alert.alert(
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(COLORS: TaskScreenColors) {
+  return StyleSheet.create({
+
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -1778,18 +1789,8 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.body,
     fontSize: 13,
   },
-});
 
-
-
-
-
-
-
-
-
-
-
-
+  });
+}
 
 
