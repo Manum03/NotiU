@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -178,7 +178,7 @@ useEffect(() => { timeModeRef.current = timeMode; }, [timeMode]);
         const session = await getSession();
 
         if (!session?.token) {
-          throw new Error('No se encontrÃ³ una sesiÃ³n activa.');
+          throw new Error('No se encontró una sesión activa.');
         }
 
         const response = await apiRequest<{
@@ -219,7 +219,7 @@ useEffect(() => { timeModeRef.current = timeMode; }, [timeMode]);
         if (active) {
           Alert.alert(
             'No se pudo cargar',
-            error instanceof Error ? error.message : 'IntÃ©ntalo de nuevo.'
+            error instanceof Error ? error.message : 'Inténtalo de nuevo.'
           );
         }
       }
@@ -322,7 +322,7 @@ useEffect(() => { timeModeRef.current = timeMode; }, [timeMode]);
 
   const clockTouchStart = useRef({ x: 130, y: 130 });
 
-  // useState con inicializaciÃ³n perezosa: crea el PanResponder una sola vez sin leer refs durante el render
+  // useState con inicialización perezosa: crea el PanResponder una sola vez sin leer refs durante el render
   // Los callbacks leen refs solo durante el gesto, no en el render (falso positivo de la regla)
   // eslint-disable-next-line react-hooks/refs
   const [clockPanResponder] = useState(() =>
@@ -356,12 +356,12 @@ useEffect(() => { timeModeRef.current = timeMode; }, [timeMode]);
     }
 
     if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
-      Alert.alert('Fecha invÃ¡lida', 'Usa el formato AAAA-MM-DD.');
+      Alert.alert('Fecha inválida', 'Usa el formato AAAA-MM-DD.');
       return;
     }
 
     if (dueTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(dueTime)) {
-      Alert.alert('Hora invÃ¡lida', 'Usa el formato de 24 horas, por ejemplo 14:30.');
+      Alert.alert('Hora inválida', 'Usa el formato de 24 horas, por ejemplo 14:30.');
       return;
     }
 
@@ -370,7 +370,7 @@ useEffect(() => { timeModeRef.current = timeMode; }, [timeMode]);
       const session = await getSession();
 
       if (!session?.token) {
-        throw new Error('No se encontrÃ³ una sesiÃ³n activa.');
+        throw new Error('No se encontró una sesión activa.');
       }
 
       await apiRequest(isEditing ? `/tasks/${taskId}` : '/tasks', {
@@ -393,13 +393,13 @@ Alert.alert(
   isEditing ? 'Actividad actualizada' : 'Actividad creada',
   isEditing
     ? 'Los cambios se guardaron correctamente.'
-    : 'Se guardÃ³ correctamente.',
+    : 'Se guardó correctamente.',
   [{ text: 'Aceptar', onPress: () => navigation.goBack() }]
 );
     } catch (error) {
       Alert.alert(
         'No se pudo guardar',
-        error instanceof Error ? error.message : 'IntÃ©ntalo de nuevo.'
+        error instanceof Error ? error.message : 'Inténtalo de nuevo.'
       );
     } finally {
       setSaving(false);
@@ -453,7 +453,7 @@ Alert.alert(
         </View>
 
         <View style={[styles.formCard, { borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.label }]}>InformaciÃ³n general</Text>
+          <Text style={[styles.sectionTitle, { color: palette.label }]}>Información general</Text>
 
           <Text style={[styles.label, { color: palette.label }]}>
   {formMode === 'nota'
@@ -471,7 +471,7 @@ Alert.alert(
   formMode === 'nota'
     ? 'Escribe tus ideas y apuntes aquÃ­...'
     : formMode === 'checklist'
-      ? 'Agrega una descripciÃ³n para tu lista...'
+      ? 'Agrega una descripción para tu lista...'
       : 'Describe lo que necesitas realizar...'
 }
             placeholderTextColor={palette.placeholder}
@@ -624,7 +624,7 @@ Alert.alert(
   {formMode === 'nota'
     ? 'Puedes guardar esta nota dentro de una materia o mantenerla personal.'
     : formMode === 'recordatorio'
-      ? 'Relaciona este recordatorio con una materia o dÃ©jalo independiente.'
+      ? 'Relaciona este recordatorio con una materia o déjalo independiente.'
       : formMode === 'checklist'
         ? 'Puedes vincular esta lista a una materia o mantenerla independiente.'
         : 'Puedes asociar esta actividad a una materia o dejarla independiente.'}

@@ -1,4 +1,4 @@
-﻿
+
 import { useMemo, useState } from 'react';
 
 import { LinearGradient } from 'expo-linear-gradient';
@@ -86,24 +86,24 @@ export default function RegisterScreen({
 
     if (!emailRegex.test(email.trim())) {
       Alert.alert(
-        'Correo no vÃ¡lido',
-        'Ingresa una direcciÃ³n de correo electrÃ³nico vÃ¡lida.'
+        'Correo no válido',
+        'Ingresa una dirección de correo electrónico válida.'
       );
       return;
     }
 
     if (password.length < 8) {
       Alert.alert(
-        'ContraseÃ±a muy corta',
-        'La contraseÃ±a debe tener mÃ­nimo 8 caracteres.'
+        'Contraseña muy corta',
+        'La contraseña debe tener mínimo 8 caracteres.'
       );
       return;
     }
 
     if (password !== confirmPassword) {
       Alert.alert(
-        'Las contraseÃ±as no coinciden',
-        'Verifica que ambas contraseÃ±as sean iguales.'
+        'Las contraseñas no coinciden',
+        'Verifica que ambas contraseñas sean iguales.'
       );
       return;
     }
@@ -245,7 +245,7 @@ export default function RegisterScreen({
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>
-              Correo electrÃ³nico
+              Correo electrónico
             </Text>
 
             <View style={styles.inputWrapper}>
@@ -271,7 +271,7 @@ export default function RegisterScreen({
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>
-              ContraseÃ±a
+              Contraseña
             </Text>
 
             <View style={styles.inputWrapper}>
@@ -283,7 +283,7 @@ export default function RegisterScreen({
 
               <TextInput
                 style={styles.input}
-                placeholder="MÃ­nimo 8 caracteres"
+                placeholder="mínimo 8 caracteres"
                 placeholderTextColor={colors.soft}
                 secureTextEntry
                 value={password}
@@ -295,7 +295,7 @@ export default function RegisterScreen({
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>
-              Confirmar contraseÃ±a
+              Confirmar contraseña
             </Text>
 
             <View style={styles.inputWrapper}>
@@ -307,7 +307,7 @@ export default function RegisterScreen({
 
               <TextInput
                 style={styles.input}
-                placeholder="Repite tu contraseÃ±a"
+                placeholder="Repite tu contraseña"
                 placeholderTextColor={colors.soft}
                 secureTextEntry
                 value={confirmPassword}
@@ -354,7 +354,7 @@ export default function RegisterScreen({
         <View style={styles.separatorContainer}>
           <View style={styles.separatorLine} />
           <Text style={styles.separatorText}>
-            O REGÃSTRATE CON
+            O REGÍSTRATE CON
           </Text>
           <View style={styles.separatorLine} />
         </View>
@@ -366,7 +366,7 @@ export default function RegisterScreen({
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>
-            Â¿Ya tienes una cuenta?
+            ¿Ya tienes una cuenta?
           </Text>
 
           <Pressable
@@ -374,13 +374,13 @@ export default function RegisterScreen({
             disabled={loading}
           >
             <Text style={styles.loginLink}>
-              Inicia sesiÃ³n
+              Inicia sesión
             </Text>
           </Pressable>
         </View>
 
         <Text style={styles.bottomCaption}>
-          ORGANIZA Â· APRENDE Â· AVANZA
+          ORGANIZA · APRENDE · AVANZA
         </Text>
       </ScrollView>
 
@@ -412,15 +412,15 @@ export default function RegisterScreen({
               </Text>
 
               <Text style={styles.modalTitle}>
-                Â¡CUENTA CREADA CORRECTAMENTE!
+                ¡CUENTA CREADA CORRECTAMENTE!
               </Text>
 
               <View style={styles.modalDivider} />
 
               <Text style={styles.modalMessage}>
-                Tu cuenta se creÃ³ correctamente. Ya puedes
-                iniciar sesiÃ³n con tu correo electrÃ³nico y
-                contraseÃ±a.
+                Tu cuenta se creó correctamente. Ya puedes
+                iniciar sesión con tu correo electrónico y
+                contraseña.
               </Text>
 
               <Pressable
@@ -437,7 +437,7 @@ export default function RegisterScreen({
                   style={styles.modalButton}
                 >
                   <Text style={styles.modalButtonText}>
-                    IR A INICIAR SESIÃ“N
+                    IR A INICIAR SESIÓN
                   </Text>
 
                   <Lucide

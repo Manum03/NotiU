@@ -1,4 +1,4 @@
-﻿
+
 // Pantalla de bienvenida de NOTIU.
 
 import { useMemo, useState } from 'react';
@@ -60,8 +60,8 @@ export default function WelcomeScreen({
 
   const handleSocialLogin = (provider: string) => {
     showNotice(
-      'Â¡Muy pronto!',
-      `Estamos preparando esta opciÃ³n para que puedas continuar con ${provider}.`,
+      '¡Muy pronto!',
+      `Estamos preparando esta opción para que puedas continuar con ${provider}.`,
     );
   };
 
@@ -132,15 +132,15 @@ export default function WelcomeScreen({
 
           <View style={styles.headingContainer}>
             <Text style={styles.eyebrow}>
-              TU ORGANIZACIÃ“N ACADÃ‰MICA
+              TU ORGANIZACIÓN ACADÉMICA
             </Text>
 
             <Text style={styles.title}>
-              Â¡Bienvenido a NOTIU!
+              ¡Bienvenido a NOTIU!
             </Text>
 
             <Text style={styles.description}>
-              Organiza tus tareas, recuerda tus fechas importantes y mantÃ©n
+              Organiza tus tareas, recuerda tus fechas importantes y mantén
               tus objetivos siempre en mente.
             </Text>
           </View>
@@ -162,7 +162,7 @@ export default function WelcomeScreen({
                 style={styles.loginButton}
               >
                 <Text style={styles.buttonText}>
-                  INICIAR SESIÃ“N
+                  INICIAR SESIÓN
                 </Text>
                 <Lucide
                   name="arrow-right"
@@ -198,7 +198,7 @@ export default function WelcomeScreen({
 
           <View style={styles.separator}>
             <View style={styles.separatorLine} />
-            <Text style={styles.orText}>O CONTINÃšA CON</Text>
+            <Text style={styles.orText}>O CONTINÚA CON</Text>
             <View style={styles.separatorLine} />
           </View>
 
@@ -238,9 +238,9 @@ export default function WelcomeScreen({
                 styles.socialButton,
                 pressed && styles.socialPressed,
               ]}
-              onPress={() => handleSocialLogin('correo electrÃ³nico')}
+              onPress={() => handleSocialLogin('correo electrónico')}
               accessibilityRole="button"
-              accessibilityLabel="Continuar con correo electrÃ³nico"
+              accessibilityLabel="Continuar con correo electrónico"
             >
               <Lucide
                 name="mail"
