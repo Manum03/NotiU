@@ -101,10 +101,10 @@ const [newSubtask, setNewSubtask] = useState('');
   const isDarkTheme = colors.background.toUpperCase() === '#10060A';
 
   const typeAccents = {
-    nota: isDarkTheme ? '#E49AAF' : '#A84364',
-    recordatorio: isDarkTheme ? '#F08A78' : '#B94A3E',
-    checklist: isDarkTheme ? '#B99ACB' : '#76518C',
-    tarea: isDarkTheme ? '#E47D9B' : '#800427',
+    nota: colors.primary,
+    recordatorio: colors.warning,
+    checklist: colors.soft,
+    tarea: colors.primaryDark,
   };
 
   const palette = {
@@ -1792,5 +1792,6 @@ function createStyles(COLORS: TaskScreenColors) {
 
   });
 }
+
 
 

@@ -1,4 +1,4 @@
-
+﻿
 // Pantalla de bienvenida de NOTIU.
 
 import { useMemo, useState } from 'react';
@@ -25,6 +25,7 @@ import {
 import { useGoogleLogin } from '../hooks/useGoogleLogin';
 import { useAppTheme } from '../../../core/theme/ThemeProvider';
 import { FONTS } from '../../../core/theme/fonts';
+import type { ThemeColors } from '../../../core/theme/colorUtils';
 
 type Props = {
   onLogin: () => void;
@@ -38,14 +39,14 @@ export default function WelcomeScreen({
   onGoogleSuccess,
 }: Props) {
   const google = useGoogleLogin(onGoogleSuccess);
-  const { mode } = useAppTheme();
+  const { mode, colors } = useAppTheme();
 
   const isLight = mode === 'light';
-  const styles = useMemo(() => createStyles(isLight), [isLight]);
+  const styles = useMemo(() => createStyles(isLight, colors), [isLight, colors]);
 
   const gradientColors: [string, string, string] = isLight
-    ? ['#DB324C', '#AA0330', '#260A13']
-    : ['#AA0330', '#800427', '#260A13'];
+    ? [colors.primary, colors.primaryDark, colors.surfaceDark]
+    : [colors.primary, colors.primaryDark, colors.surfaceDark];
 
   const [modalVisible, setModalVisible] = useState(false);
   const [modalTitle, setModalTitle] = useState('');
@@ -59,8 +60,8 @@ export default function WelcomeScreen({
 
   const handleSocialLogin = (provider: string) => {
     showNotice(
-      '¡Muy pronto!',
-      `Estamos preparando esta opción para que puedas continuar con ${provider}.`,
+      'Â¡Muy pronto!',
+      `Estamos preparando esta opciÃ³n para que puedas continuar con ${provider}.`,
     );
   };
 
@@ -77,22 +78,22 @@ export default function WelcomeScreen({
             >
               <Stop
                 offset="0%"
-                stopColor={isLight ? '#DB324C' : '#AA0330'}
+                stopColor={colors.primary}
                 stopOpacity={isLight ? '0.24' : '0.75'}
               />
               <Stop
                 offset="38%"
-                stopColor={isLight ? '#AA0330' : '#800427'}
+                stopColor={colors.primaryDark}
                 stopOpacity={isLight ? '0.14' : '0.42'}
               />
               <Stop
                 offset="72%"
-                stopColor={isLight ? '#F9D1D7' : '#4E021A'}
+                stopColor={colors.surface}
                 stopOpacity="0.1"
               />
               <Stop
                 offset="100%"
-                stopColor={isLight ? '#F9D1D7' : '#10060A'}
+                stopColor={colors.background}
                 stopOpacity="0"
               />
             </RadialGradient>
@@ -131,15 +132,15 @@ export default function WelcomeScreen({
 
           <View style={styles.headingContainer}>
             <Text style={styles.eyebrow}>
-              TU ORGANIZACIÓN ACADÉMICA
+              TU ORGANIZACIÃ“N ACADÃ‰MICA
             </Text>
 
             <Text style={styles.title}>
-              ¡Bienvenido a NOTIU!
+              Â¡Bienvenido a NOTIU!
             </Text>
 
             <Text style={styles.description}>
-              Organiza tus tareas, recuerda tus fechas importantes y mantén
+              Organiza tus tareas, recuerda tus fechas importantes y mantÃ©n
               tus objetivos siempre en mente.
             </Text>
           </View>
@@ -161,12 +162,12 @@ export default function WelcomeScreen({
                 style={styles.loginButton}
               >
                 <Text style={styles.buttonText}>
-                  INICIAR SESIÓN
+                  INICIAR SESIÃ“N
                 </Text>
                 <Lucide
                   name="arrow-right"
                   size={19}
-                  color="#E9DDD3"
+                  color={colors.white}
                 />
               </LinearGradient>
             </Pressable>
@@ -197,7 +198,7 @@ export default function WelcomeScreen({
 
           <View style={styles.separator}>
             <View style={styles.separatorLine} />
-            <Text style={styles.orText}>O CONTINÚA CON</Text>
+            <Text style={styles.orText}>O CONTINÃšA CON</Text>
             <View style={styles.separatorLine} />
           </View>
 
@@ -237,9 +238,9 @@ export default function WelcomeScreen({
                 styles.socialButton,
                 pressed && styles.socialPressed,
               ]}
-              onPress={() => handleSocialLogin('correo electrónico')}
+              onPress={() => handleSocialLogin('correo electrÃ³nico')}
               accessibilityRole="button"
-              accessibilityLabel="Continuar con correo electrónico"
+              accessibilityLabel="Continuar con correo electrÃ³nico"
             >
               <Lucide
                 name="mail"
@@ -274,7 +275,7 @@ export default function WelcomeScreen({
                 <Lucide
                   name="bell-ring"
                   size={24}
-                  color={isLight ? '#AA0330' : '#E9DDD3'}
+                  color={colors.primary}
                 />
               </View>
 
@@ -317,38 +318,22 @@ export default function WelcomeScreen({
   );
 }
 
-function createStyles(isLight: boolean) {
-  const palette = isLight
-    ? {
-        background: '#F9D1D7',
-        surface: '#FCE5E8',
-        surfaceDark: '#EAC2C6',
-        text: '#260A13',
-        muted: '#6B303B',
-        primary: '#AA0330',
-        border: '#D8BFBC',
-        outline: '#F9D1D7',
-        social: '#FCE5E8',
-        footer: '#800427',
-        modal: '#F9D1D7',
-        modalMuted: '#6B303B',
-        glow: '#DB324C',
-      }
-    : {
-        background: '#10060A',
-        surface: '#2B1115',
-        surfaceDark: '#260A13',
-        text: '#E9DDD3',
-        muted: '#C9B8B1',
-        primary: '#AA0330',
-        border: '#572033',
-        outline: '#10060A',
-        social: '#260A13',
-        footer: '#80666C',
-        modal: '#16080E',
-        modalMuted: '#C9B8B1',
-        glow: '#AA0330',
-      };
+function createStyles(isLight: boolean, colors: ThemeColors) {
+  const palette = {
+    background: colors.background,
+    surface: colors.surface,
+    surfaceDark: colors.surfaceDark,
+    text: colors.text,
+    muted: colors.textSecondary,
+    primary: colors.primary,
+    border: colors.border,
+    outline: colors.surface,
+    social: colors.surface,
+    footer: colors.soft,
+    modal: colors.surface,
+    modalMuted: colors.textSecondary,
+    glow: colors.primary,
+  };
 
   return StyleSheet.create({
     container: {
@@ -460,7 +445,7 @@ function createStyles(isLight: boolean) {
       fontFamily: FONTS.title,
       fontSize: 22,
       letterSpacing: 0.8,
-      color: '#E9DDD3',
+      color: colors.white,
     },
     outlineGradient: {
       padding: 2,
@@ -615,8 +600,9 @@ function createStyles(isLight: boolean) {
     modalButtonText: {
       fontFamily: FONTS.title,
       fontSize: 20,
-      color: '#E9DDD3',
+      color: colors.white,
       letterSpacing: 0.7,
     },
   });
 }
+

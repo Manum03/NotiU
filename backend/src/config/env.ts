@@ -1,11 +1,16 @@
+// configuracion central del backend.
+// Lee el .env, aplica valores por defecto y expone todo en un objeto 'config'
+
 import "dotenv/config";
 
+// Convierte "a, b, c" en ["a", "b", "c"] ignorando vacíos
 const toList = (value: string | undefined): string[] =>
   (value ?? "")
     .split(",")
     .map((v) => v.trim())
     .filter(Boolean);
 
+// Parsea un entero positivo, si no es válido devuelve el valor por defecto
 const toInt = (value: string | undefined, fallback: number): number => {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
@@ -16,13 +21,13 @@ export const isProduction = process.env.NODE_ENV === "production";
 export const config = {
   port: toInt(process.env.PORT, 3000),
 
-  // Zona horaria con la que se muestran fechas en los textos de las notificaciones
+  // Zona horaria para mostrar las fechas en los textos de las notificaciones
   timezone: process.env.APP_TIMEZONE || "America/Bogota",
 
   firebase: {
     projectId: process.env.FIREBASE_PROJECT_ID || "demo-notiu",
-    // Contenido del JSON de la cuenta de servicio (texto plano o base64).
-    // Alternativa: GOOGLE_APPLICATION_CREDENTIALS con la ruta al archivo.
+    // JSON de la cuenta de servicio (texto plano o base64).
+    // Alternativa: GOOGLE_APPLICATION_CREDENTIALS con la ruta al archivo
     serviceAccountJson: process.env.FIREBASE_SERVICE_ACCOUNT_JSON,
     usingEmulators: Boolean(process.env.FIRESTORE_EMULATOR_HOST),
   },
@@ -34,10 +39,10 @@ export const config = {
   encryptionKey: process.env.ENCRYPTION_KEY,
 
   google: {
-    // Client ID de tipo "Aplicación web" del mismo proyecto de Google Cloud / Firebase
+    // Client ID tipo "Aplicación web" del mismo proyecto de Google Cloud / Firebase
     clientId: process.env.GOOGLE_OAUTH_CLIENT_ID,
     clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET,
-    // Para el serverAuthCode de Google Sign-In en móvil se usa redirect vacío
+    // Con el serverAuthCode de Google Sign-In en móvil el redirect va vacío
     redirectUri: process.env.GOOGLE_OAUTH_REDIRECT_URI ?? "",
   },
 
@@ -47,6 +52,7 @@ export const config = {
   },
 
   jobs: {
+    // Se puede apagar con JOBS_ENABLED=false (útil en local)
     enabled: process.env.JOBS_ENABLED !== "false",
     syncIntervalMinutes: toInt(process.env.SYNC_INTERVAL_MINUTES, 30),
     reminderCheckSeconds: toInt(process.env.REMINDER_CHECK_SECONDS, 60),

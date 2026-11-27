@@ -52,7 +52,7 @@ export default function LoginScreen({
   );
 
   const gradientColors: [string, string, string] = isLight
-    ? ['#DB324C', '#AA0330', '#260A13']
+    ? [colors.primary, colors.primaryDark, colors.surfaceDark]
     : [colors.primary, colors.primaryDark, colors.surfaceDark];
 
   const [email, setEmail] = useState('');
@@ -246,7 +246,7 @@ export default function LoginScreen({
             style={styles.button}
           >
             {loading ? (
-              <ActivityIndicator color="#E9DDD3" />
+              <ActivityIndicator color={colors.white} />
             ) : (
               <>
                 <Text style={styles.buttonText}>
@@ -255,7 +255,7 @@ export default function LoginScreen({
                 <Lucide
                   name="arrow-right"
                   size={18}
-                  color="#E9DDD3"
+                  color={colors.white}
                 />
               </>
             )}
@@ -450,7 +450,7 @@ function createStyles(colors: ThemeColors, isLight: boolean) {
       fontFamily: 'BebasNeue_400Regular',
       fontSize: 21,
       letterSpacing: 0.7,
-      color: '#E9DDD3',
+      color: colors.white,
     },
 
     separator: {
@@ -507,7 +507,8 @@ function createStyles(colors: ThemeColors, isLight: boolean) {
       fontFamily: 'Roboto_700Bold',
       fontSize: 8,
       letterSpacing: 1.8,
-      color: isLight ? '#800427' : colors.soft,
+      color: colors.soft,
     },
   });
 }
+

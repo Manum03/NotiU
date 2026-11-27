@@ -37,39 +37,12 @@ const PRIORITIES: SubjectPriority[] = [
   'sin_fecha',
 ];
 
-const PRIORITY_TONES: Record<SubjectPriority, string> = {
-  alta: '#e0a2b0',
-  media: '#ebb68d',
-  baja: '#b5d3a3',
-  sin_fecha: '#bfa6db',
+const PRIORITY_INTENSITY: Record<SubjectPriority, number> = {
+  alta: 1,
+  media: 0.8,
+  baja: 0.65,
+  sin_fecha: 0.5,
 };
-
-const LIGHT_PRIORITY_TONES: Record<
-  SubjectPriority,
-  { accent: string; background: string; text: string }
-> = {
-  alta: {
-    accent: '#C21845',
-    background: '#F2B8C7',
-    text: '#3D0718',
-  },
-  media: {
-    accent: '#B85B24',
-    background: '#F3C49F',
-    text: '#48200D',
-  },
-  baja: {
-    accent: '#477A3D',
-    background: '#C3E0B9',
-    text: '#19351B',
-  },
-  sin_fecha: {
-    accent: '#765092',
-    background: '#D8C1E8',
-    text: '#32153F',
-  },
-};
-
 export default function SubjectFilters({
   subjects,
   status,
@@ -139,24 +112,10 @@ export default function SubjectFilters({
       <View style={styles.grid}>
         {PRIORITIES.map(value => {
           const active = priority === value;
-          const darkColor = PRIORITY_TONES[value];
-          const lightTone = LIGHT_PRIORITY_TONES[value];
-
-          const accent = isLight ? lightTone.accent : darkColor;
-          const background = isLight
-            ? active
-              ? lightTone.accent
-              : lightTone.background
-            : active
-              ? `${darkColor}35`
-              : colors.surfaceDark;
-
-          const textColor = isLight
-            ? active
-              ? '#FFFFFF'
-              : lightTone.text
-            : darkColor;
-
+          const accent = colors.primary;
+          const background = active ? colors.primary : colors.surfaceDark;
+          const textColor = active ? colors.white : colors.text;
+          const opacity = PRIORITY_INTENSITY[value];
           return (
             <Pressable
               key={value}
@@ -174,7 +133,8 @@ export default function SubjectFilters({
                 style={[
                   styles.priorityDot,
                   {
-                    backgroundColor: active ? '#FFFFFF' : accent,
+                    backgroundColor: active ? colors.white : accent,
+                    opacity,
                   },
                 ]}
               />
@@ -321,6 +281,7 @@ function createStyles(colors: ThemeColors, isLight: boolean) {
     },
   });
 }
+
 
 
 

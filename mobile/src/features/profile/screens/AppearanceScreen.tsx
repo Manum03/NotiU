@@ -374,7 +374,7 @@ export default function AppearanceScreen({ navigation }: Props) {
           alignItems: 'center',
         },
         previewButtonText: {
-          color: '#FFFFFF',
+          color: previewColors.white,
           fontFamily: FONTS.medium,
           fontSize: 13,
         },
@@ -389,7 +389,7 @@ export default function AppearanceScreen({ navigation }: Props) {
           marginTop: 15,
         },
         saveButtonText: {
-          color: '#FFFFFF',
+          color: previewColors.white,
           fontFamily: FONTS.bodyBold,
           fontSize: 13,
           letterSpacing: 0.5,
@@ -620,7 +620,7 @@ export default function AppearanceScreen({ navigation }: Props) {
                       cy={indicator.y}
                       r={12}
                       fill={draftColor}
-                      stroke="#FFFFFF"
+                      stroke={previewColors.white}
                       strokeWidth={4}
                     />
                   </Svg>
@@ -663,7 +663,7 @@ export default function AppearanceScreen({ navigation }: Props) {
                 onPress={saveCustomization}
                 disabled={saving}
               >
-                <Lucide name="save" size={18} color="#FFFFFF" />
+                <Lucide name="save" size={18} color={previewColors.white} />
                 <Text style={styles.saveButtonText}>
                   {saving ? 'GUARDANDO...' : 'GUARDAR PERSONALIZACIÓN'}
                 </Text>
@@ -683,3 +683,4 @@ export default function AppearanceScreen({ navigation }: Props) {
     </View>
   );
 }
+

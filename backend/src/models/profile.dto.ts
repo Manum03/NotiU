@@ -1,3 +1,4 @@
+// dto para representar la informacion de un perfil de usuario y la estructura de datos que devuelve el servidor
 export interface ProfileResponseDto {
   id: string;
   name: string;
@@ -13,7 +14,7 @@ export interface ProfileResponseDto {
   };
 }
 
-// Todos los campos son opcionales: PATCH = actualización parcial
+// dto para actualizar parcialmente la informacion de un perfil de usuario mediante una solicitud patch
 export interface UpdateProfileDto {
   name?: string;
   bio?: string;
@@ -23,6 +24,7 @@ export interface UpdateProfileDto {
   interests?: string[];
 }
 
+// dto para representar la respuesta del servidor despues de actualizar un perfil de usuario
 export interface UpdateProfileResponseDto {
   message: string;
   profile: ProfileResponseDto;

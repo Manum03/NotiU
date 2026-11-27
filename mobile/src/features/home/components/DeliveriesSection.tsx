@@ -7,7 +7,6 @@ import { Lucide } from '@react-native-vector-icons/lucide';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '../../../core/theme/ThemeProvider';
-import { urgencyColors } from '../../../core/theme/colorUtils';
 import { FONTS } from '../../../core/theme/fonts';
 import { SOURCE_LABEL, type TaskDto } from '../../../models/task';
 import { formatDue, getUrgency, groupByDue, URGENCY_LABEL } from '../../tasks/utils/taskTiming';
@@ -308,4 +307,5 @@ export default function DeliveriesSection({ tasks, onOpenTask }: Props) {
     </View>
   );
 }
+
 

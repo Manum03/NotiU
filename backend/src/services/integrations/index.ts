@@ -1,11 +1,12 @@
+
+// modulo de registro de conectores para centralizar y administrar las integraciones disponibles con plataformas educativas externas como moodle y classroom
+
 import { IntegrationProvider } from "../../models/integration.model";
 import { classroomConnector } from "./classroom.connector";
 import { moodleIcalConnector } from "./moodle-ical.connector";
 import { TaskConnector } from "./types";
 
-// Registro de conectores disponibles. Para agregar una plataforma nueva:
-// 1) crear su conector implementando TaskConnector, 2) registrarlo aquí,
-// 3) agregar el proveedor en INTEGRATION_PROVIDERS (models/integration.model.ts).
+// registro de los conectores disponibles para identificar cada plataforma mediante su proveedor
 export const connectors: Record<IntegrationProvider, TaskConnector> = {
   moodle: moodleIcalConnector,
   classroom: classroomConnector,

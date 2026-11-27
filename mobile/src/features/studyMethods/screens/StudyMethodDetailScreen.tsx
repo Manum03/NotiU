@@ -238,102 +238,18 @@ export default function StudyMethodDetailScreen({ route, navigation }: Props) {
   const { colors } = useAppTheme();
   const isDarkTheme = colors.background.toUpperCase() === '#10060A';
 
-  const methodPalettes: Record<string, {
-    background: string;
-    card: string;
-    wine: string;
-    accent: string;
-    border: string;
-    muted: string;
-    soft: string;
-  }> = {
-    pomodoro: {
-      background: '#FFF0F2',
-      card: '#FCE5E8',
-      wine: '#F8D1D9',
-      accent: '#C94F70',
-      border: '#E8AAB9',
-      muted: '#754653',
-      soft: '#956472',
-    },
-    cornell: {
-      background: '#FFF0EC',
-      card: '#FBE3DC',
-      wine: '#F5D2C9',
-      accent: '#C66B4F',
-      border: '#E9B6A6',
-      muted: '#765044',
-      soft: '#987264',
-    },
-    feynman: {
-      background: '#F9F0F5',
-      card: '#F2E2EB',
-      wine: '#EBD2E0',
-      accent: '#A85F88',
-      border: '#D9B2C9',
-      muted: '#704B62',
-      soft: '#927087',
-    },
-    flashcards: {
-      background: '#F1EFFA',
-      card: '#E8E4F4',
-      wine: '#DCD7EC',
-      accent: '#7466B0',
-      border: '#BDB5DE',
-      muted: '#514A72',
-      soft: '#777095',
-    },
-    'active-recall': {
-      background: '#FCEEF1',
-      card: '#F6DCE4',
-      wine: '#EFCBD8',
-      accent: '#B64F70',
-      border: '#E4A8BA',
-      muted: '#754455',
-      soft: '#956575',
-    },
-    'spaced-repetition': {
-      background: '#F7EFF8',
-      card: '#EDE0F0',
-      wine: '#E2D1E8',
-      accent: '#9663A8',
-      border: '#CFB1D8',
-      muted: '#634B70',
-      soft: '#846B90',
-    },
-    mnemonics: {
-      background: '#FFF1ED',
-      card: '#F9E1D8',
-      wine: '#F1D0C5',
-      accent: '#C66D52',
-      border: '#E9B7A8',
-      muted: '#785044',
-      soft: '#987263',
-    },
-    sq3r: {
-      background: '#F4EFF8',
-      card: '#E9E1F1',
-      wine: '#DCD0E8',
-      accent: '#7864A8',
-      border: '#BDB2D8',
-      muted: '#554B73',
-      soft: '#786D96',
-    },
-  };
-
-  const palette = methodPalettes[route.params.methodId] ?? methodPalettes.pomodoro;
 
   const COLORS: StudyMethodColors = {
-    background: isDarkTheme ? colors.background : palette.background,
-    card: isDarkTheme ? colors.surfaceDark : palette.card,
-    wine: isDarkTheme ? colors.primaryDark : palette.wine,
-    brightWine: isDarkTheme ? colors.primary : palette.accent,
-    text: isDarkTheme ? colors.text : '#40232D',
-    muted: isDarkTheme ? colors.muted : palette.muted,
-    soft: isDarkTheme ? colors.soft : palette.soft,
-    border: isDarkTheme ? colors.border : palette.border,
-    white: colors.white,
-  };
+  background: colors.background,
+  card: colors.surface,
+  wine: colors.surfaceDark,
+  brightWine: colors.primary,
+  text: colors.text,
+  muted: colors.muted,
+  soft: colors.soft,
+  border: colors.border,
+  white: colors.white,
+};
 
   const styles = useMemo(() => createStyles(COLORS), [colors, route.params.methodId]);
   const method = METHODS[route.params.methodId];
@@ -1465,7 +1381,7 @@ const saveCornellNotes = async () => {
                             onPress={() => gradeActiveRecallQuestion(true)}
                           >
                             <Lucide name="check" size={17} color={COLORS.text} />
-                            <Text style={styles.activeRecallSaveText}>SÍ, LO RECORDÉ</Text>
+                            <Text style={styles.activeRecallSaveText}>SÍ, LO RECORDÉ</Text>
                           </Pressable>
                           <Pressable
                             style={[styles.activeRecallGradeButton, styles.activeRecallReviewButton]}
@@ -1584,7 +1500,7 @@ const saveCornellNotes = async () => {
                 onPress={confirmActiveRecallDelete}
               >
                 <Text style={styles.activeRecallModalConfirmText}>
-                  SÍ, ELIMINAR
+                  SÍ, ELIMINAR
                 </Text>
               </Pressable>
 
@@ -1703,7 +1619,7 @@ const saveCornellNotes = async () => {
                         color: COLORS.muted,
                         fontFamily: FONTS.body,
                         fontSize: 8,
-                      }}>DÍAS</Text>
+                      }}>DÍAS</Text>
                     </View>
                   ))}
                 </View>
@@ -1815,7 +1731,7 @@ const saveCornellNotes = async () => {
                       {review.reviewDates.map((date, index) => {
                         const completed = review.completedReviews.includes(index);
                         const isDue = new Date(date).getTime() <= Date.now();
-                        const intervalLabels = ['1 DÍA', '3 DÍAS', '7 DÍAS', '14 DÍAS', '30 DÍAS'];
+                        const intervalLabels = ['1 DÍA', '3 DÍAS', '7 DÍAS', '14 DÍAS', '30 DÍAS'];
 
                         return (
                           <View
@@ -2268,7 +2184,7 @@ const saveCornellNotes = async () => {
                 onPress={confirmSpacedReviewDelete}
               >
                 <Text style={styles.activeRecallModalConfirmText}>
-                  SÍ, ELIMINAR
+                  SÍ, ELIMINAR
                 </Text>
               </Pressable>
 
@@ -2679,7 +2595,7 @@ const saveCornellNotes = async () => {
         )}
 
         <View style={styles.exampleCard}>
-          <Text style={styles.exampleLabel}>EJEMPLO PRÁCTICO</Text>
+          <Text style={styles.exampleLabel}>EJEMPLO PRÍCTICO</Text>
           <Text style={styles.exampleText}>{method.example}</Text>
         </View>
 
@@ -3392,7 +3308,7 @@ function SQ3RActivity({ palette }: { palette: StudyMethodColors }) {
                   fontSize: 11,
                   letterSpacing: 0.4,
                 }}>
-                  SÍ, ELIMINAR
+                  SÍ, ELIMINAR
                 </Text>
               </Pressable>
             </View>
@@ -5257,6 +5173,9 @@ function createStyles(COLORS: StudyMethodColors) {
   },
   });
 }
+
+
+
 
 
 

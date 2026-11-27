@@ -1,5 +1,6 @@
 // Controla las solicitudes HTTP del modulo de tareas
 // Recibe los datos, identifica al usuario, llama al servicio correspondiente y devuelve respuestas
+
 import { Request, Response } from "express";
 import { AuthLocals } from "../middlewares/auth.middleware";
 import { MessageResponseDto } from "../models/auth.dto";
@@ -30,7 +31,7 @@ export const taskController = {
     res.status(200).json(await taskService.listTasks(session.userId, filters));
   },
 
-  // Consultar una tarea específica
+  // Consultar una tarea especifica
   async get(req: Request, res: Response<{ task: TaskResponseDto }>): Promise<void> {
     const { session } = res.locals as AuthLocals;
     const taskId = validateTaskId(req.params.taskId);

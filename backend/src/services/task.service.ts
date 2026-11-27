@@ -1,3 +1,5 @@
+// servicio de tareas que permite crear, consultar, actualizar, eliminar y organizar tareas del usuario en firestore
+
 import { randomUUID } from "node:crypto";
 import { db } from "../config/firebase";
 import { Task, TaskSource } from "../models/task.model";
@@ -16,26 +18,26 @@ import { fold } from "../utils/text";
 import { reminderService } from "./reminder.service";
 import { subjectService } from "./subject.service";
 
-// Tareas en Firestore: `users/{uid}/tasks/{taskId}`.
-// Incluye las que crea el estudiante (MANUAL) y las importadas de Moodle/Classroom.
-// Las importadas usan un id determinístico (fuente + id externo) para poder actualizarlas
-// en cada sincronización sin duplicarlas.
-export const tasksCol = (userId: string) => db.collection("users").doc(userId).collection("tasks");
+// obtiene las tareas de un usuario en firestore
+export const tasksCol = (userId: string) =>
+  db.collection("users").doc(userId).collection("tasks");
 
+// genera un id unico para las tareas importadas
 export const taskIdFor = (source: TaskSource, externalId: string): string =>
   `${source.toLowerCase()}_${shortHash(externalId)}`;
 
-// Instante exacto de la entrega (dueDate + dueTime en hora de Colombia)
+// calcula la fecha y hora exacta de entrega
 export const taskDueAt = (task: Pick<Task, "dueDate" | "dueTime">): Date | null =>
   task.dueDate ? fromAppDateParts(task.dueDate, task.dueTime) : null;
 
-// ¿Tiene sentido avisar/recordar esta tarea? (no realizada, no archivada, no es nota y aún no vence)
+// verifica si una tarea necesita recordatorios
 export const isActionable = (task: Task, now = new Date()): boolean => {
   if (task.status === "realizada" || task.type === "nota" || task.archivedAt) return false;
   const dueAt = taskDueAt(task);
   return dueAt !== null && dueAt.getTime() > now.getTime();
 };
 
+// convierte un documento de firestore en una tarea
 export const taskFromDoc = (userId: string, id: string, d: FirebaseFirestore.DocumentData): Task => ({
   id,
   userId,
@@ -59,11 +61,13 @@ export const taskFromDoc = (userId: string, id: string, d: FirebaseFirestore.Doc
   platformStatus: d.platformStatus ?? "unknown",
 });
 
+// prepara una tarea para guardarla en firestore
 export const taskToDoc = (task: Task): Omit<Task, "id"> => {
   const { id: _id, ...rest } = task;
   return rest;
 };
 
+// convierte una tarea en la respuesta para el cliente
 export const toTaskResponse = (task: Task, now = new Date()): TaskResponseDto => {
   const dueAt = taskDueAt(task);
   return {
@@ -76,9 +80,7 @@ export const toTaskResponse = (task: Task, now = new Date()): TaskResponseDto =>
     subjectId: task.subjectId,
     dueDate: task.dueDate,
     dueTime: task.dueTime,
-
     subtasks: task.subtasks.map((subtask) => ({ ...subtask })),
-
     progress:
       task.subtasks.length > 0
         ? Math.round(
@@ -87,13 +89,11 @@ export const toTaskResponse = (task: Task, now = new Date()): TaskResponseDto =>
         : task.status === "realizada"
           ? 100
           : 0,
-
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
     completedAt: task.completedAt,
     archivedAt: task.archivedAt,
     isArchived: task.archivedAt !== null,
-
     source: task.source,
     courseName: task.courseName,
     url: task.url,
@@ -102,7 +102,7 @@ export const toTaskResponse = (task: Task, now = new Date()): TaskResponseDto =>
   };
 };
 
-// Orden: primero las que tienen fecha (la más próxima primero), al final las sin fecha
+// ordena las tareas segun su fecha de entrega
 const byDueAt = (a: Task, b: Task): number => {
   const dueA = taskDueAt(a);
   const dueB = taskDueAt(b);
@@ -112,12 +112,13 @@ const byDueAt = (a: Task, b: Task): number => {
   return b.createdAt.getTime() - a.createdAt.getTime();
 };
 
-// 404 si la materia no existe o no es del usuario
+// verifica que la materia pertenezca al usuario
 const ensureOwnedSubject = async (userId: string, subjectId: string | null | undefined): Promise<void> => {
   if (!subjectId) return;
   await subjectService.getOwnedSubject(userId, subjectId);
 };
 
+// busca una tarea y devuelve un error si no existe
 const findOrFail = async (userId: string, taskId: string): Promise<Task> => {
   const snap = await tasksCol(userId).doc(taskId).get();
   if (!snap.exists) throw new HttpError(404, "Tarea no encontrada");
@@ -125,6 +126,7 @@ const findOrFail = async (userId: string, taskId: string): Promise<Task> => {
 };
 
 export const taskService = {
+  // crea una tarea y programa sus recordatorios
   async createTask(userId: string, data: CreateTaskDto): Promise<TaskResponseDto> {
     await ensureOwnedSubject(userId, data.subjectId);
     const now = new Date();
@@ -158,10 +160,11 @@ export const taskService = {
     return toTaskResponse(task);
   },
 
+  // consulta las tareas aplicando los filtros recibidos
   async listTasks(userId: string, filters: TaskListQueryDto = {}): Promise<TaskListResponseDto> {
     let result = await taskService.listAll(userId);
 
-    // Por defecto solo las activas; con archived=true, solo las archivadas
+    // muestra las activas o las archivadas segun el filtro
     const wantArchived = filters.archived === true;
     result = result.filter((task) => (task.archivedAt !== null) === wantArchived);
 
@@ -187,23 +190,27 @@ export const taskService = {
     return { tasks: result.map((t) => toTaskResponse(t, now)), total: result.length };
   },
 
+  // consulta una tarea por su id
   async getTaskById(userId: string, taskId: string): Promise<TaskResponseDto> {
     return toTaskResponse(await findOrFail(userId, taskId));
   },
 
+  // actualiza los datos permitidos de una tarea
   async updateTask(userId: string, taskId: string, data: UpdateTaskDto): Promise<TaskResponseDto> {
     const task = await findOrFail(userId, taskId);
 
-    // Lo que define la plataforma no se edita: se sobrescribiría en la próxima sincronización
+    // los campos importados no se pueden modificar porque se actualizan desde la plataforma
     const editsPlatformFields =
       data.title !== undefined ||
       data.description !== undefined ||
       data.type !== undefined ||
       data.dueDate !== undefined ||
       data.dueTime !== undefined;
+
     if (task.source !== "MANUAL" && editsPlatformFields) {
       throw new HttpError(400, "En las tareas importadas solo puedes cambiar estado, prioridad, materia y subtareas");
     }
+
     if (data.subjectId !== undefined) await ensureOwnedSubject(userId, data.subjectId);
 
     if (data.title !== undefined) task.title = data.title.trim();
@@ -226,10 +233,11 @@ export const taskService = {
     task.updatedAt = new Date();
 
     await tasksCol(userId).doc(taskId).set(taskToDoc(task));
-    await reminderService.scheduleForTask(task); // cancela o reprograma según el nuevo estado
+    await reminderService.scheduleForTask(task);
     return toTaskResponse(task);
   },
 
+  // elimina una tarea manual y cancela sus recordatorios
   async deleteTask(userId: string, taskId: string): Promise<void> {
     const task = await findOrFail(userId, taskId);
     if (task.source !== "MANUAL") {
@@ -239,11 +247,12 @@ export const taskService = {
     await reminderService.cancelForTask(userId, taskId);
   },
 
+  // marca una tarea como realizada
   async completeTask(userId: string, taskId: string): Promise<TaskResponseDto> {
     return taskService.updateTask(userId, taskId, { status: "realizada" });
   },
 
-  // Archivar: la tarea sale de la lista principal y se cancelan sus recordatorios
+  // archiva una tarea y cancela sus recordatorios
   async archiveTask(userId: string, taskId: string): Promise<TaskResponseDto> {
     const task = await findOrFail(userId, taskId);
     if (task.archivedAt) throw new HttpError(409, "La tarea ya está archivada");
@@ -254,7 +263,7 @@ export const taskService = {
     return toTaskResponse(task);
   },
 
-  // Restaurar: vuelve a la lista principal y se reprograman sus recordatorios
+  // restaura una tarea y programa nuevamente sus recordatorios
   async restoreTask(userId: string, taskId: string): Promise<TaskResponseDto> {
     const task = await findOrFail(userId, taskId);
     if (!task.archivedAt) throw new HttpError(409, "La tarea no está archivada");
@@ -265,24 +274,25 @@ export const taskService = {
     return toTaskResponse(task);
   },
 
-  // ---- Usados por la sincronización y los recordatorios ----
-
+  // obtiene todas las tareas del usuario
   async listAll(userId: string): Promise<Task[]> {
     const snap = await tasksCol(userId).get();
     return snap.docs.map((d) => taskFromDoc(userId, d.id, d.data()));
   },
 
+  // consulta las tareas importadas de una plataforma
   async listBySource(userId: string, source: TaskSource): Promise<Map<string, Task>> {
     const snap = await tasksCol(userId).where("source", "==", source).get();
     return new Map(snap.docs.map((d) => [d.id, taskFromDoc(userId, d.id, d.data())]));
   },
 
+  // busca una tarea y devuelve null si no existe
   async get(userId: string, taskId: string): Promise<Task | null> {
     const snap = await tasksCol(userId).doc(taskId).get();
     return snap.exists ? taskFromDoc(userId, snap.id, snap.data() ?? {}) : null;
   },
 
-  // Borra todas las tareas de una fuente (al desconectar una integración)
+  // elimina las tareas importadas de una plataforma
   async removeBySource(userId: string, source: TaskSource): Promise<number> {
     const tasks = await taskService.listBySource(userId, source);
     for (const id of tasks.keys()) {

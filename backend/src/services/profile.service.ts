@@ -1,3 +1,4 @@
+
 import { db } from "../config/firebase";
 import {
   ProfileResponseDto,
@@ -9,11 +10,12 @@ import { authService } from "./auth.service";
 import { connectionService } from "./connection.service";
 import { subjectService } from "./subject.service";
 
-// Perfiles académicos en Firestore: `profiles/{uid}`.
-// Si el usuario aún no tiene perfil se responden valores por defecto (leer no escribe nada);
-// el documento se crea la primera vez que se actualiza.
+// servicio de perfiles academicos, permite consultar y actualizar la informacion personal y academica del usuario, tambien obtiene estadisticas de materias y conexiones
+
+// coleccion de perfiles en firestore
 const profilesCol = db.collection("profiles");
 
+// valores por defecto para un perfil nuevo
 const defaults = (userId: string): Profile => ({
   userId,
   career: "",
@@ -22,9 +24,13 @@ const defaults = (userId: string): Profile => ({
   interests: [],
 });
 
-// bio y avatarUrl se guardan como null cuando no hay valor (Firestore ignora undefined)
-const fromDoc = (userId: string, d: FirebaseFirestore.DocumentData | undefined): Profile => {
+// convierte un documento de firestore en un perfil
+const fromDoc = (
+  userId: string,
+  d: FirebaseFirestore.DocumentData | undefined
+): Profile => {
   if (!d) return defaults(userId);
+
   return {
     userId,
     bio: d.bio ?? undefined,
@@ -36,6 +42,7 @@ const fromDoc = (userId: string, d: FirebaseFirestore.DocumentData | undefined):
   };
 };
 
+// convierte un perfil al formato de firestore
 const toDoc = (p: Profile) => ({
   bio: p.bio ?? null,
   career: p.career,
@@ -45,12 +52,17 @@ const toDoc = (p: Profile) => ({
   interests: p.interests,
 });
 
+// consulta el perfil del usuario
 const loadProfile = async (userId: string): Promise<Profile> =>
   fromDoc(userId, (await profilesCol.doc(userId).get()).data());
 
-const buildProfileResponse = async (userId: string, profile?: Profile): Promise<ProfileResponseDto> => {
+// construye la respuesta del perfil con sus estadisticas
+const buildProfileResponse = async (
+  userId: string,
+  profile?: Profile
+): Promise<ProfileResponseDto> => {
   const [user, current, subjects, connections] = await Promise.all([
-    authService.getProfile(userId), // lanza 404 si el usuario no existe
+    authService.getProfile(userId),
     profile ?? loadProfile(userId),
     subjectService.countSubjects(userId),
     connectionService.countConnections(userId),
@@ -59,7 +71,7 @@ const buildProfileResponse = async (userId: string, profile?: Profile): Promise<
   return {
     id: String(user.id),
     name: user.name,
-    bio: current.bio, // si es undefined, JSON lo omite (bio es opcional)
+    bio: current.bio,
     career: current.career,
     semester: current.semester,
     university: current.university,
@@ -70,31 +82,44 @@ const buildProfileResponse = async (userId: string, profile?: Profile): Promise<
 };
 
 export const profileService = {
-  // Datos académicos de varios usuarios, para módulos como conexiones.
-  // No crea perfiles: leer no modifica nada
+  // consulta los datos academicos de varios usuarios
   async getAcademicInfoMany(
-    userIds: string[],
+    userIds: string[]
   ): Promise<Map<string, Pick<Profile, "career" | "semester" | "avatarUrl">>> {
     const unique = [...new Set(userIds)];
     const profiles = await Promise.all(unique.map((id) => loadProfile(id)));
+
     return new Map(
-      profiles.map((p) => [p.userId, { career: p.career, semester: p.semester, avatarUrl: p.avatarUrl }]),
+      profiles.map((p) => [
+        p.userId,
+        {
+          career: p.career,
+          semester: p.semester,
+          avatarUrl: p.avatarUrl,
+        },
+      ])
     );
   },
 
+  // obtiene la informacion completa del perfil
   async getProfile(userId: string): Promise<ProfileResponseDto> {
     return buildProfileResponse(userId);
   },
 
-  async updateProfile(userId: string, dto: UpdateProfileDto): Promise<UpdateProfileResponseDto> {
+  // actualiza los datos personales y academicos del perfil
+  async updateProfile(
+    userId: string,
+    dto: UpdateProfileDto
+  ): Promise<UpdateProfileResponseDto> {
     const profile = await loadProfile(userId);
 
-    // Primero lo que puede fallar (el usuario podría no existir): así, si falla,
-    // no queda el perfil a medio actualizar
-    if (dto.name !== undefined) await authService.updateName(userId, dto.name);
+    // actualiza el nombre si fue enviado
+    if (dto.name !== undefined) {
+      await authService.updateName(userId, dto.name);
+    }
 
-    // Solo se tocan los campos que llegaron: eso es una actualización parcial
-    if (dto.bio !== undefined) profile.bio = dto.bio || undefined; // "" borra la bio
+    // modifica solo los campos recibidos
+    if (dto.bio !== undefined) profile.bio = dto.bio || undefined;
     if (dto.career !== undefined) profile.career = dto.career;
     if (dto.semester !== undefined) profile.semester = dto.semester;
     if (dto.avatarUrl !== undefined) profile.avatarUrl = dto.avatarUrl;
@@ -102,6 +127,9 @@ export const profileService = {
 
     await profilesCol.doc(userId).set(toDoc(profile));
 
-    return { message: "Perfil actualizado", profile: await buildProfileResponse(userId, profile) };
+    return {
+      message: "Perfil actualizado",
+      profile: await buildProfileResponse(userId, profile),
+    };
   },
 };

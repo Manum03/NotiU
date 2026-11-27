@@ -1,4 +1,7 @@
-// ---- Listado (GET /api/notes) ----
+// note.dto.ts - dtos de notas personales
+// define los tipos de entrada y salida de la api de notas personales: listar, crear, actualizar y eliminar
+
+// Listado (GET /api/notes)
 export interface ListNotesFilters {
   subjectId?: string;
   tag?: string;
@@ -11,9 +14,9 @@ export interface NoteListItemDto {
   id: string;
   title: string;
   content: string;
-  subjectId: string | null;
+  subjectId: string | null; // null si la nota no esta ligada a una materia
   tags: string[];
-  isPinned: boolean;
+  isPinned: boolean; // true si la nota esta fijada
   updatedAt: string;
 }
 
@@ -26,7 +29,8 @@ export interface ListNotesResponseDto {
     totalPages: number;
   };
 }
-// ---- Creación (POST /api/notes) ----
+
+// Creacion (POST /api/notes)
 export interface CreateNoteDto {
   title: string;
   content: string;
@@ -45,8 +49,9 @@ export interface CreateNoteResponseDto {
     createdAt: string;
   };
 }
-// ---- Actualización (PATCH /api/notes/:noteId) ----
-// Todo es opcional: PATCH = actualización parcial. subjectId = null desvincula la materia
+
+// Actualizacion (PATCH /api/notes/:noteId)
+// todo es opcional: PATCH = actualizacion parcial. subjectId = null desvincula la materia
 export interface UpdateNoteDto {
   title?: string;
   content?: string;
@@ -63,7 +68,8 @@ export interface UpdateNoteResponseDto {
     updatedAt: string;
   };
 }
-// ---- Eliminación (DELETE /api/notes/:noteId) ----
+
+// Eliminacion (DELETE /api/notes/:noteId)
 export interface DeleteNoteResponseDto {
   message: string;
   deletedId: string;

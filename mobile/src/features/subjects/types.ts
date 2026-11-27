@@ -48,24 +48,11 @@ export const STATUS_LABEL: Record<SubjectStatus, string> = {
   aprobada: 'FINALIZADA',
 };
 
-export const STATUS_COLOR: Record<SubjectStatus, string> = {
-  cursando: COLORS.brightWine,
-  pendiente: '#9C484F',
-  aprobada: '#D9CFCB',
-};
-
 export const PRIORITY_LABEL: Record<SubjectPriority, string> = {
   alta: 'PRIORIDAD ALTA',
   media: 'PRIORIDAD MEDIA',
   baja: 'PRIORIDAD BAJA',
   sin_fecha: 'PRIORIDAD SIN FECHA',
-};
-
-export const PRIORITY_COLOR: Record<SubjectPriority, string> = {
-  alta: COLORS.orange,
-  media: COLORS.yellow,
-  baja: COLORS.turquoise,
-  sin_fecha: COLORS.purple,
 };
 
 export const ACTIVITY_LABEL: Record<ActivityType, string> = {

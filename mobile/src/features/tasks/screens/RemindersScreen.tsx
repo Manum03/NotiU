@@ -368,68 +368,32 @@ export default function RemindersScreen({ navigation }: Props) {
       },
     }[category];
 
-    const cardPalette = {
-      tarea: {
-        gradient: isDarkTheme
-          ? (['#81243D', '#64172C', '#3B101D'] as const)
-          : (['#F8E1E7', '#F3D0DA', '#EFC1CE'] as const),
-        accent: isDarkTheme ? '#E47D9B' : '#800427',
-        border: isDarkTheme ? '#8C4056' : '#D99AAE',
-        text: isDarkTheme ? '#F4E4E8' : '#4E1728',
-        muted: isDarkTheme ? '#D7B8C1' : '#794454',
-        soft: isDarkTheme ? '#C79AA7' : '#965B6D',
-        pending: isDarkTheme ? '#E6A0B0' : '#A84364',
-        progress: isDarkTheme ? '#D27A91' : '#B94A68',
-        completed: isDarkTheme ? '#C9AEB7' : '#986B7A',
-        iconBg: isDarkTheme ? '#4E1A2A' : '#F0C7D3',
-        buttonBg: isDarkTheme ? '#4E1525' : '#EBC1CD',
-      },
-      recordatorio: {
-        gradient: isDarkTheme
-          ? (['#63303F', '#4A202D', '#32151E'] as const)
-          : (['#FBE8E2', '#F6D8D0', '#F0C9C0'] as const),
-        accent: isDarkTheme ? '#F08A78' : '#B94A3E',
-        border: isDarkTheme ? '#79404F' : '#DDA49A',
-        text: isDarkTheme ? '#F0E1E4' : '#54251F',
-        muted: isDarkTheme ? '#D2B6BC' : '#80534C',
-        soft: isDarkTheme ? '#B9959E' : '#A36A60',
-        pending: isDarkTheme ? '#D9A0AA' : '#C66B5D',
-        progress: isDarkTheme ? '#C77D8D' : '#B95D52',
-        completed: isDarkTheme ? '#C6ADB3' : '#9D7772',
-        iconBg: isDarkTheme ? '#48232D' : '#F4D2CA',
-        buttonBg: isDarkTheme ? '#40202A' : '#EFCAC1',
-      },
-      nota: {
-        gradient: isDarkTheme
-          ? (['#624657', '#493242', '#30202D'] as const)
-          : (['#F9E5EC', '#F3D5E1', '#EBC5D5'] as const),
-        accent: isDarkTheme ? '#E49AAF' : '#A84364',
-        border: isDarkTheme ? '#866176' : '#D9A2B8',
-        text: isDarkTheme ? '#F1E5EB' : '#51263A',
-        muted: isDarkTheme ? '#D9C3CE' : '#805467',
-        soft: isDarkTheme ? '#C1A4B3' : '#A16C82',
-        pending: isDarkTheme ? '#D6A9C0' : '#B85E83',
-        progress: isDarkTheme ? '#C18DAA' : '#A94F77',
-        completed: isDarkTheme ? '#CDBBC5' : '#987789',
-        iconBg: isDarkTheme ? '#493344' : '#F1D0DD',
-        buttonBg: isDarkTheme ? '#3B2938' : '#EBC6D5',
-      },
-      checklist: {
-        gradient: isDarkTheme
-          ? (['#572A49', '#3D1C35', '#24101F'] as const)
-          : (['#F0E7F5', '#E5D8EE', '#D9C9E5'] as const),
-        accent: isDarkTheme ? '#B99ACB' : '#76518C',
-        border: isDarkTheme ? '#74445F' : '#BDA5CD',
-        text: isDarkTheme ? '#F0E3EC' : '#392744',
-        muted: isDarkTheme ? '#D4BDCE' : '#665174',
-        soft: isDarkTheme ? '#BDA0B5' : '#826B91',
-        pending: isDarkTheme ? '#D1A4C1' : '#9872A8',
-        progress: isDarkTheme ? '#B989AA' : '#856093',
-        completed: isDarkTheme ? '#C8B5C4' : '#887B91',
-        iconBg: isDarkTheme ? '#40243A' : '#E1D2EB',
-        buttonBg: isDarkTheme ? '#321B2D' : '#DCCBE7',
-      },
-    }[category];
+    const cardPalette = (() => {
+  const accents: Record<TaskCategory, string> = {
+    tarea: colors.primary,
+    recordatorio: colors.warning,
+    nota: colors.soft,
+    checklist: colors.primaryDark,
+  };
+
+  const accent = accents[category];
+
+  return {
+    gradient: isDarkTheme
+      ? [colors.surface, colors.surfaceDark, colors.background] as const
+      : [colors.surface, colors.background, colors.surfaceDark] as const,
+    accent,
+    border: colors.border,
+    text: colors.text,
+    muted: colors.muted,
+    soft: colors.soft,
+    pending: colors.warning,
+    progress: accent,
+    completed: colors.muted,
+    iconBg: colors.surfaceDark,
+    buttonBg: colors.surface,
+  };
+})();
 
     return (
       <Pressable
@@ -525,7 +489,7 @@ export default function RemindersScreen({ navigation }: Props) {
                   <Lucide
                     name={subtask.completed ? 'circle-check' : 'circle'}
                     size={19}
-                    color={subtask.completed ? '#F9D1D7' : '#D8BFBC'}
+                    color={subtask.completed ? colors.primary : colors.muted}
                   />
 
                   <Text
@@ -620,77 +584,28 @@ export default function RemindersScreen({ navigation }: Props) {
   };
 
   const actionPalette = selectedTask
-    ? ({
-        tarea: isDarkTheme
-          ? {
-              gradient: ['#81243D', '#64172C', '#3B101D'] as const,
-              accent: '#D18A9C',
-              border: '#8C4056',
-              text: '#F4E4E8',
-              muted: '#D7B8C1',
-              buttonBg: '#4E1525',
-            }
-          : {
-              gradient: ['#FCE3E8', '#F7D1DA', '#F2C0CE'] as const,
-              accent: '#800427',
-              border: '#D98A9F',
-              text: '#54172B',
-              muted: '#805565',
-              buttonBg: '#F8D5DE',
-            },
-        recordatorio: isDarkTheme
-          ? {
-              gradient: ['#63303F', '#4A202D', '#32151E'] as const,
-              accent: '#C58A98',
-              border: '#79404F',
-              text: '#F0E1E4',
-              muted: '#D2B6BC',
-              buttonBg: '#40202A',
-            }
-          : {
-              gradient: ['#FBE5E1', '#F6D1CA', '#F0BFB7'] as const,
-              accent: '#B94A3E',
-              border: '#D99A91',
-              text: '#642B2A',
-              muted: '#865B59',
-              buttonBg: '#F8D8D2',
-            },
-        nota: isDarkTheme
-          ? {
-              gradient: ['#624657', '#493242', '#30202D'] as const,
-              accent: '#D0A5BA',
-              border: '#866176',
-              text: '#F1E5EB',
-              muted: '#D9C3CE',
-              buttonBg: '#3B2938',
-            }
-          : {
-              gradient: ['#F4E8EF', '#EBD9E5', '#DFC8D8'] as const,
-              accent: '#A84364',
-              border: '#C99BB3',
-              text: '#51283D',
-              muted: '#79586B',
-              buttonBg: '#F0DFE9',
-            },
-        checklist: isDarkTheme
-          ? {
-              gradient: ['#572A49', '#3D1C35', '#24101F'] as const,
-              accent: '#C29AB8',
-              border: '#74445F',
-              text: '#F0E3EC',
-              muted: '#D4BDCE',
-              buttonBg: '#321B2D',
-            }
-          : {
-              gradient: ['#EEE5F2', '#E1D4E9', '#D3C2DF'] as const,
-              accent: '#76518C',
-              border: '#B7A0C8',
-              text: '#39294A',
-              muted: '#6F5B7D',
-              buttonBg: '#E7DDED',
-            },
-      })[getTaskCategory(selectedTask)]
-    : null;
+  ? (() => {
+      const category = getTaskCategory(selectedTask);
+      const accents: Record<TaskCategory, string> = {
+        tarea: colors.primary,
+        recordatorio: colors.warning,
+        nota: colors.soft,
+        checklist: colors.primaryDark,
+      };
+      const accent = accents[category];
+
+      return {
+        gradient: isDarkTheme
+          ? [colors.surface, colors.surfaceDark, colors.background] as const
+          : [colors.surface, colors.background, colors.surfaceDark] as const,
+        accent,
+        border: colors.border,
+        text: colors.text,
+        muted: colors.muted,
+        buttonBg: colors.surface,
+      };
+    })()
+  : null;
   return (
     <View style={styles.container}>
       <ScrollView
@@ -729,10 +644,10 @@ export default function RemindersScreen({ navigation }: Props) {
           <View style={styles.summaryCard}>
             <View style={styles.summaryStat}>
               <View style={styles.summaryIcon}>
-                <Lucide name="clipboard-list" size={19} color="#800427" />
+                <Lucide name="clipboard-list" size={19} color={colors.primaryDark} />
               </View>
               <Text style={styles.summaryNumber}>{counts.tarea}</Text>
-              <Text style={[styles.summaryLabel, { color: '#800427' }]}>
+              <Text style={[styles.summaryLabel, { color: colors.primaryDark }]}>
                 TAREAS
               </Text>
             </View>
@@ -741,10 +656,10 @@ export default function RemindersScreen({ navigation }: Props) {
 
             <View style={styles.summaryStat}>
               <View style={styles.summaryIcon}>
-                <Lucide name="bell" size={19} color="#A84364" />
+                <Lucide name="bell" size={19} color={colors.primary} />
               </View>
               <Text style={styles.summaryNumber}>{counts.recordatorio}</Text>
-              <Text style={[styles.summaryLabel, { color: '#B94A3E' }]}>
+              <Text style={[styles.summaryLabel, { color: colors.warning }]}>
                 RECORDATORIOS
               </Text>
             </View>
@@ -753,12 +668,12 @@ export default function RemindersScreen({ navigation }: Props) {
 
             <View style={styles.summaryStat}>
               <View style={styles.summaryIcon}>
-                <Lucide name="notebook-pen" size={19} color="#76518C" />
+                <Lucide name="notebook-pen" size={19} color={colors.soft} />
               </View>
               <Text style={styles.summaryNumber}>
                 {counts.nota + counts.checklist}
               </Text>
-              <Text style={[styles.summaryLabel, { color: '#76518C' }]}>
+              <Text style={[styles.summaryLabel, { color: colors.soft }]}>
                 NOTAS Y LISTAS
               </Text>
             </View>
@@ -933,32 +848,32 @@ export default function RemindersScreen({ navigation }: Props) {
                 icon: 'notebook-pen' as const,
                 title: 'Nueva nota',
                 description: 'Guarda ideas y apuntes.',
-                accent: isDarkTheme ? '#E49AAF' : '#A84364',
-                tint: isDarkTheme ? '#3A202B' : '#F7DDE5',
+                accent: colors.primary,
+                tint: colors.surface,
               },
               {
                 type: 'recordatorio' as const,
                 icon: 'bell-ring' as const,
                 title: 'Nuevo recordatorio',
                 description: 'Ten presentes tus pendientes.',
-                accent: isDarkTheme ? '#F08A78' : '#B94A3E',
-                tint: isDarkTheme ? '#3B211F' : '#F8E0DC',
+                accent: colors.warning,
+                tint: colors.surfaceDark,
               },
               {
                 type: 'checklist' as const,
                 icon: 'list-checks' as const,
                 title: 'Nueva checklist',
                 description: 'Divide tus tareas en pasos.',
-                accent: isDarkTheme ? '#B99ACB' : '#76518C',
-                tint: isDarkTheme ? '#302438' : '#EDE2F3',
+                accent: colors.soft,
+                tint: colors.surface,
               },
               {
                 type: 'tarea' as const,
                 icon: 'clipboard-list' as const,
                 title: 'Nueva tarea',
                 description: 'Registra una actividad.',
-                accent: isDarkTheme ? '#E47D9B' : '#800427',
-                tint: isDarkTheme ? '#3B1C28' : '#F4DCE3',
+                accent: colors.primaryDark,
+                tint: colors.surfaceDark,
               },
             ].map((option) => (
               <Pressable
@@ -973,7 +888,7 @@ export default function RemindersScreen({ navigation }: Props) {
                 onPress={() => openForm(option.type)}
               >
                 <View style={[styles.menuOptionIcon, { backgroundColor: option.accent }]}>
-                  <Lucide name={option.icon} size={20} color="#800427" />
+                  <Lucide name={option.icon} size={20} color={colors.white} />
                 </View>
                 <View style={styles.menuOptionText}>
                   <Text style={[styles.menuOptionTitle, { color: option.accent }]}>
@@ -1232,9 +1147,9 @@ container: {
   summaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F3C8D4',
+    backgroundColor: COLORS.surface,
     borderWidth: 1.5,
-    borderColor: '#D77D99',
+    borderColor: COLORS.border,
     borderRadius: 18,
     paddingVertical: 11,
     paddingHorizontal: 5,
@@ -1250,15 +1165,15 @@ container: {
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: '#EBAABD',
+    backgroundColor: COLORS.surfaceDark,
     borderWidth: 1,
-    borderColor: '#D77D99',
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,
   },
   summaryNumber: {
-    color: '#651D36',
+    color: COLORS.primaryDark,
     fontFamily: FONTS.title,
     fontSize: 27,
   },
@@ -1270,7 +1185,7 @@ container: {
   summaryDivider: {
     width: 1,
     height: 48,
-    backgroundColor: 'rgba(255,255,255,0.28)',
+    backgroundColor: COLORS.border,
   },searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1286,8 +1201,8 @@ container: {
     paddingHorizontal: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#D77D99',
-    backgroundColor: '#EBAABD',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceDark,
   },
   filterButton: {
     flexDirection: 'row',
@@ -1298,8 +1213,8 @@ container: {
     paddingHorizontal: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#D77D99',
-    backgroundColor: '#EBAABD',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceDark,
   },
   filterPanel: {
     backgroundColor: COLORS.card,
@@ -1430,8 +1345,8 @@ sectionHeading: {
     borderColor: COLORS.border,
   },
   filterChipActive: {
-    backgroundColor: '#F3C8D4',
-    borderColor: '#D77D99',
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
   },
   filterText: {
     color: COLORS.muted,
@@ -1507,7 +1422,7 @@ sectionHeading: {
     width: 29,
     height: 29,
     borderRadius: 9,
-    backgroundColor: '#EBAABD',
+    backgroundColor: COLORS.surfaceDark,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1566,7 +1481,7 @@ sectionHeading: {
   },
   progressTrack: {
     height: 5,
-    backgroundColor: '#EBAABD',
+    backgroundColor: COLORS.surfaceDark,
     borderRadius: 5,
     overflow: 'hidden',
   },
@@ -1647,7 +1562,7 @@ sectionHeading: {
     lineHeight: 19,
   },
   retryButton: {
-    backgroundColor: '#F3C8D4',
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 18,
     paddingVertical: 11,
     borderRadius: 10,
@@ -1672,7 +1587,7 @@ sectionHeading: {
     width: 62,
     height: 62,
     borderRadius: 20,
-    backgroundColor: '#EBAABD',
+    backgroundColor: COLORS.surfaceDark,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -1824,6 +1739,11 @@ sectionHeading: {
 
   });
 }
+
+
+
+
+
 
 
 

@@ -19,7 +19,6 @@ import { getSession } from '../../../services/storage/authStorage';
 import {
   ACTIVITY_LABEL,
   PRIORITY_LABEL,
-  STATUS_COLOR,
   STATUS_LABEL,
   formatLongDate,
   formatTime,
@@ -47,13 +46,6 @@ function getSubjectColors(
   };
 }
 
-const PRIORITY_TONES: Record<SubjectPriority, string> = {
-  alta: '#E0A2B0',
-  media: '#EBB68D',
-  baja: '#B5D3A3',
-  sin_fecha: '#BFA6DB',
-};
-
 type StatusTone = {
   accent: string;
   card: string;
@@ -66,52 +58,27 @@ type StatusTone = {
 
 type SubjectStatus = 'cursando' | 'pendiente' | 'aprobada';
 
-const LIGHT_STATUS_TONES: Record<SubjectStatus, StatusTone> = {
-  cursando: {
-    accent: '#AA0330',
-    card: '#FCE5E8',
-    border: '#DB8A9B',
-    hero: ['#F9DCE3', '#F3C9D5', '#EFC0CD'],
-    pill: '#AA0330',
-    text: '#260A13',
-    muted: '#6B303B',
-  },
-  pendiente: {
-    accent: '#985335',
-    card: '#FCE9DC',
-    border: '#D6A17D',
-    hero: ['#F9E6D9', '#F2D8C5', '#EBD0B8'],
-    pill: '#985335',
-    text: '#402016',
-    muted: '#79513F',
-  },
-  aprobada: {
-    accent: '#705080',
-    card: '#F1E8F6',
-    border: '#BDA0D4',
-    hero: ['#F0E7F5', '#E5D9EF', '#DCCBE9'],
-    pill: '#705080',
-    text: '#38283F',
-    muted: '#705C7B',
-  },
-};
+const getStatusTheme = (
+  status: SubjectStatus,
+  colors: ThemeColors,
+  isLight: boolean,
+): StatusTone => {
+  const accentByStatus: Record<SubjectStatus, string> = {
+    cursando: colors.primary,
+    pendiente: colors.warning,
+    aprobada: colors.soft,
+  };
 
-const DARK_STATUS_TONES: Record<SubjectStatus, StatusTone> = {
-  cursando: {
-    accent: '#E47D9B',
-    card: '#351321',
-    border: '#87415A',
-  },
-  pendiente: {
-    accent: '#E5A16F',
-    card: '#352018',
-    border: '#805039',
-  },
-  aprobada: {
-    accent: '#BDA0D4',
-    card: '#302139',
-    border: '#70517F',
-  },
+  const accent = accentByStatus[status];
+
+  return {
+    accent,
+    card: isLight ? colors.surface : colors.surfaceDark,
+    border: colors.border,
+    pill: accent,
+    text: colors.text,
+    muted: colors.muted,
+  };
 };
 
 export default function SubjectDetailScreen({
@@ -211,11 +178,14 @@ export default function SubjectDetailScreen({
 
   const done = subject.status === 'aprobada';
 
-  const priorityColor = PRIORITY_TONES[subject.priority];
+  const priorityColor = {
+    alta: colors.danger,
+    media: colors.warning,
+    baja: colors.soft,
+    sin_fecha: colors.muted,
+  }[subject.priority];
 
-  const statusTheme = isLight
-    ? LIGHT_STATUS_TONES[subject.status]
-    : DARK_STATUS_TONES[subject.status];
+  const statusTheme = getStatusTheme(subject.status, colors, isLight);
 
   const completeSubject = async () => {
     try {
@@ -309,7 +279,7 @@ export default function SubjectDetailScreen({
             <View
               style={[
                 styles.pill,
-                { backgroundColor: isLight ? statusTheme.pill : STATUS_COLOR[subject.status] },
+                { backgroundColor: statusTheme.accent },
               ]}
             >
               <Text style={styles.pillText}>
@@ -478,7 +448,7 @@ export default function SubjectDetailScreen({
               <Lucide
                 name="trash-2"
                 size={18}
-                color="#FF6B7A"
+                color={colors.danger}
               />
 
               <Text
@@ -587,7 +557,7 @@ function createStyles(
     },
 
     pillText: {
-      color: '#FFFFFF',
+      color: COLORS.white,
       fontSize: 8,
       fontWeight: '800',
     },
@@ -689,4 +659,10 @@ function createStyles(
     },
   });
 }
+
+
+
+
+
+
 

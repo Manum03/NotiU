@@ -19,30 +19,6 @@ type Props = {
   onPress: () => void;
 };
 
-const DARK_CARD_GRADIENT = {
-  cursando: ['#68132F', '#3B0B20', '#210914'],
-  pendiente: ['#75402D', '#49251F', '#260F16'],
-  aprobada: ['#59405F', '#38283F', '#1E101F'],
-} as const;
-
-const DARK_CARD_ACCENT = {
-  cursando: '#E47D9B',
-  pendiente: '#E5A16F',
-  aprobada: '#BDA0D4',
-} as const;
-
-const LIGHT_CARD_GRADIENT = {
-  cursando: ['#F9DCE3', '#F3C9D5', '#EFC0CD'],
-  pendiente: ['#F9E6D9', '#F2D8C5', '#EBD0B8'],
-  aprobada: ['#F0E7F5', '#E5D9EF', '#DCCBE9'],
-} as const;
-
-const LIGHT_CARD_ACCENT = {
-  cursando: '#AA0330',
-  pendiente: '#985335',
-  aprobada: '#705080',
-} as const;
-
 export default function SubjectCard({ subject, onPress }: Props) {
   const { colors, mode } = useAppTheme();
   const isLight = mode === 'light';
@@ -54,13 +30,10 @@ export default function SubjectCard({ subject, onPress }: Props) {
 
   const progress = Math.min(100, Math.max(0, subject.progress ?? 0));
 
-  const accentColor = isLight
-    ? LIGHT_CARD_ACCENT[subject.status]
-    : DARK_CARD_ACCENT[subject.status];
-
-  const gradientColors = isLight
-    ? LIGHT_CARD_GRADIENT[subject.status]
-    : DARK_CARD_GRADIENT[subject.status];
+  const accentColor = colors.primary;
+  const gradientColors: [string, string, string] = isLight
+    ? [colors.surface, colors.background, colors.surfaceDark]
+    : [colors.surface, colors.surfaceDark, colors.background];
 
   return (
     <Pressable
@@ -70,7 +43,7 @@ export default function SubjectCard({ subject, onPress }: Props) {
       style={styles.card}
     >
       <LinearGradient
-        colors={[...gradientColors]}
+        colors={gradientColors}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.gradient}
@@ -80,12 +53,7 @@ export default function SubjectCard({ subject, onPress }: Props) {
             {subject.name.toUpperCase()}
           </Text>
 
-          <View
-            style={[
-              styles.pill,
-              { backgroundColor: accentColor },
-            ]}
-          >
+          <View style={[styles.pill, { backgroundColor: accentColor }]}>
             <Text style={styles.pillText}>
               {STATUS_LABEL[subject.status]}
             </Text>
@@ -98,7 +66,6 @@ export default function SubjectCard({ subject, onPress }: Props) {
 
         <View style={styles.progressHeader}>
           <Text style={styles.progressLabel}>PROGRESO</Text>
-
           <Text style={[styles.percent, { color: accentColor }]}>
             {progress}%
           </Text>
@@ -119,7 +86,6 @@ export default function SubjectCard({ subject, onPress }: Props) {
         <View style={styles.detailsRow}>
           <View style={styles.detail}>
             <Lucide name="bell" size={13} color={accentColor} />
-
             <Text style={styles.detailText} numberOfLines={1}>
               {reminderShortLabel(subject)}
             </Text>
@@ -127,7 +93,6 @@ export default function SubjectCard({ subject, onPress }: Props) {
 
           <View style={styles.detail}>
             <Lucide name="calendar" size={13} color={accentColor} />
-
             <Text style={styles.detailText} numberOfLines={1}>
               {formatShortDate(subject.dueDate)}
             </Text>
@@ -138,7 +103,7 @@ export default function SubjectCard({ subject, onPress }: Props) {
           <Lucide
             name="chevron-right"
             size={18}
-            color={isLight ? accentColor : colors.white}
+            color={accentColor}
           />
         </View>
       </LinearGradient>
@@ -152,31 +117,27 @@ function createStyles(colors: ThemeColors, isLight: boolean) {
       position: 'relative',
       borderRadius: 18,
       borderWidth: 1,
-      borderColor: isLight ? '#D8BFBC' : colors.border,
+      borderColor: colors.border,
       overflow: 'hidden',
       marginBottom: 14,
     },
-
     gradient: {
       padding: 16,
       paddingRight: 35,
     },
-
     titleRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,
     },
-
     name: {
       flex: 1,
-      color: isLight ? '#260A13' : '#FFFFFF',
+      color: colors.text,
       fontFamily: FONTS.title,
       fontSize: 23,
       letterSpacing: 0.8,
     },
-
     pill: {
       paddingHorizontal: 10,
       paddingVertical: 4,
@@ -184,21 +145,18 @@ function createStyles(colors: ThemeColors, isLight: boolean) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-
     pillText: {
-      color: '#FFFFFF',
+      color: colors.white,
       fontFamily: FONTS.title,
       fontSize: 11,
       letterSpacing: 0.5,
     },
-
     teacher: {
-      color: isLight ? '#6B303B' : '#E9DDD3',
+      color: colors.textSecondary,
       fontFamily: FONTS.body,
       fontSize: 12,
       marginTop: 5,
     },
-
     progressHeader: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -206,34 +164,27 @@ function createStyles(colors: ThemeColors, isLight: boolean) {
       marginTop: 17,
       marginBottom: 7,
     },
-
     progressLabel: {
-      color: isLight ? '#6B303B' : '#E9DDD3',
+      color: colors.textSecondary,
       fontFamily: FONTS.title,
       fontSize: 12,
       letterSpacing: 0.8,
     },
-
     percent: {
       fontFamily: FONTS.title,
       fontSize: 16,
     },
-
     track: {
       width: '100%',
       height: 7,
       borderRadius: 10,
-      backgroundColor: isLight
-        ? 'rgba(78, 2, 26, 0.13)'
-        : 'rgba(0,0,0,0.35)',
+      backgroundColor: colors.border,
       overflow: 'hidden',
     },
-
     fill: {
       height: '100%',
       borderRadius: 10,
     },
-
     detailsRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -243,24 +194,19 @@ function createStyles(colors: ThemeColors, isLight: boolean) {
       marginTop: 15,
       paddingTop: 11,
       borderTopWidth: 1,
-      borderTopColor: isLight
-        ? 'rgba(78, 2, 26, 0.16)'
-        : 'rgba(255,255,255,0.12)',
+      borderTopColor: colors.border,
     },
-
     detail: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
       flexShrink: 1,
     },
-
     detailText: {
-      color: isLight ? '#6B303B' : '#E9DDD3',
+      color: colors.textSecondary,
       fontFamily: FONTS.body,
       fontSize: 10,
     },
-
     arrow: {
       position: 'absolute',
       right: 10,

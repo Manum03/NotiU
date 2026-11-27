@@ -1,12 +1,14 @@
+// dto de grupos de estudio para definir las estructuras de datos utilizadas al listar consultar crear unirse y salir de grupos de estudio
 import { StudyGroupRole } from "./study-group.model";
 
-// ---- Listado (GET /api/study-groups) ----
+// dto para definir los filtros disponibles al consultar el listado de grupos de estudio
 export interface ListStudyGroupsFilters {
   subject?: string;
   search?: string;
   onlyMine?: boolean;
 }
 
+// dto para representar la informacion resumida de cada grupo de estudio en el listado
 export interface StudyGroupListItemDto {
   id: string;
   name: string;
@@ -18,16 +20,19 @@ export interface StudyGroupListItemDto {
   isMember: boolean;
 }
 
+// dto para representar la respuesta del servidor al consultar el listado de grupos de estudio
 export interface ListStudyGroupsResponseDto {
   data: StudyGroupListItemDto[];
 }
-// ---- Detalle (GET /api/study-groups/:groupId) ----
+
+// dto para representar la informacion basica de un integrante de un grupo de estudio
 export interface StudyGroupMemberDto {
   id: string;
   name: string;
   role: StudyGroupRole;
 }
 
+// dto para representar la informacion completa de un grupo de estudio y sus integrantes
 export interface StudyGroupDetailDto {
   id: string;
   name: string;
@@ -39,7 +44,8 @@ export interface StudyGroupDetailDto {
   members: StudyGroupMemberDto[];
   meetingLink?: string;
 }
-// ---- Creación (POST /api/study-groups) ----
+
+// dto para definir los datos necesarios para crear un nuevo grupo de estudio
 export interface CreateStudyGroupDto {
   name: string;
   subjectName: string;
@@ -49,6 +55,7 @@ export interface CreateStudyGroupDto {
   meetingLink?: string;
 }
 
+// dto para representar la respuesta del servidor despues de crear un grupo de estudio
 export interface CreateStudyGroupResponseDto {
   message: string;
   group: {
@@ -58,13 +65,15 @@ export interface CreateStudyGroupResponseDto {
     membersCount: number;
   };
 }
-// ---- Unirse (POST /api/study-groups/:groupId/join) ----
+
+// dto para representar la respuesta del servidor cuando un usuario se une a un grupo de estudio
 export interface JoinStudyGroupResponseDto {
   message: string;
   groupId: string;
   membersCount: number;
 }
-// ---- Salir (DELETE /api/study-groups/:groupId/leave) ----
+
+// dto para representar la respuesta del servidor cuando un usuario abandona un grupo de estudio
 export interface LeaveStudyGroupResponseDto {
   message: string;
   groupId: string;

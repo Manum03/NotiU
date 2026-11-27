@@ -194,7 +194,7 @@ export default function ReminderSettings({
                 <Lucide
                   name="check"
                   size={13}
-                  color="#FFFFFF"
+                  color={colors.white}
                 />
               )}
 
@@ -269,10 +269,10 @@ function createStyles(
 ) {
   return StyleSheet.create({
     card: {
-      backgroundColor: isLight ? '#FCE5E8' : colors.surfaceDark,
+      backgroundColor: colors.surface,
       borderRadius: 22,
       borderWidth: 1,
-      borderColor: isLight ? '#D8BFBC' : colors.border,
+      borderColor: colors.border,
       padding: 19,
       marginBottom: 18,
       gap: 15,
@@ -288,9 +288,9 @@ function createStyles(
       width: 43,
       height: 43,
       borderRadius: 14,
-      backgroundColor: isLight ? '#F9D1D7' : colors.surface,
+      backgroundColor: colors.surfaceDark,
       borderWidth: 1,
-      borderColor: isLight ? '#D8BFBC' : colors.border,
+      borderColor: colors.border,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -358,7 +358,7 @@ function createStyles(
       borderRadius: 18,
       borderWidth: 1,
       borderColor: colors.border,
-      backgroundColor: isLight ? '#F9D1D7' : colors.surface,
+      backgroundColor: colors.surfaceDark,
     },
 
     chipActive: {
@@ -373,12 +373,12 @@ function createStyles(
     },
 
     chipTextActive: {
-      color: '#FFFFFF',
+      color: colors.white,
     },
 
     separator: {
       height: 1,
-      backgroundColor: isLight ? '#D8BFBC' : colors.border,
+      backgroundColor: colors.border,
       marginVertical: 2,
     },
 
@@ -392,7 +392,7 @@ function createStyles(
       width: 39,
       height: 39,
       borderRadius: 13,
-      backgroundColor: isLight ? '#F9D1D7' : colors.surface,
+      backgroundColor: colors.surfaceDark,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -413,3 +413,5 @@ function createStyles(
     },
   });
 }
+
+

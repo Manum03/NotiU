@@ -1,4 +1,5 @@
-// Los tips son un catálogo compartido (no pertenecen a un usuario)
+// estructura de los consejos y propiedades necesarias para almacenar la informacion del catalogo compartido
+
 export interface Tip {
   id: string;
   title: string;
@@ -12,7 +13,7 @@ export interface Tip {
   createdAt: Date;
 }
 
-// Relación usuario <-> tip guardado en favoritos
+// relacion entre usuarios y consejos guardados en favoritos y datos necesarios para identificar cuando se guardaron
 export interface SavedTip {
   userId: string;
   tipId: string;

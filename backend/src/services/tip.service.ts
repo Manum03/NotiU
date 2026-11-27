@@ -1,3 +1,5 @@
+// servicio de tips que permite consultar, filtrar, guardar y eliminar tips de favoritos en firestore
+
 import { randomUUID } from "node:crypto";
 import { db } from "../config/firebase";
 import {
@@ -12,12 +14,11 @@ import { HttpError } from "../utils/http-error";
 import { toDateOrNow } from "../utils/firestore";
 import { fold } from "../utils/text";
 
-// Tips en Firestore:
-// - Catálogo compartido en `tips/{tipId}` (se llena con la semilla si la colección está vacía).
-// - Guardados de cada estudiante en `users/{uid}/savedTips/{tipId}` ({ savedAt }).
+// obtiene la coleccion de tips y los guardados de cada usuario
 const tipsCol = db.collection("tips");
 const savedCol = (userId: string) => db.collection("users").doc(userId).collection("savedTips");
 
+// convierte un documento de firestore en un tip
 const fromDoc = (id: string, d: FirebaseFirestore.DocumentData): Tip => ({
   id,
   title: String(d.title ?? ""),
@@ -31,36 +32,42 @@ const fromDoc = (id: string, d: FirebaseFirestore.DocumentData): Tip => ({
   createdAt: toDateOrNow(d.createdAt),
 });
 
-// La semilla se escribe una sola vez por proceso (y solo si la colección está vacía)
+// controla la carga inicial del catalogo
 let catalogReady: Promise<void> | null = null;
 
+// crea los tips iniciales si la coleccion esta vacia
 const ensureCatalog = (): Promise<void> => {
   catalogReady ??= (async () => {
     const existing = await tipsCol.limit(1).get();
     if (!existing.empty) return;
+
     const batch = db.batch();
     for (const [data, agoDays] of SEED) {
       batch.set(tipsCol.doc(randomUUID()), { ...data, createdAt: daysAgo(agoDays) });
     }
     await batch.commit();
   })().catch((err: unknown) => {
-    catalogReady = null; // se reintenta en la próxima petición
+    catalogReady = null;
     throw err;
   });
+
   return catalogReady;
 };
 
+// obtiene todos los tips del catalogo
 const loadTips = async (): Promise<Tip[]> => {
   await ensureCatalog();
   const snap = await tipsCol.get();
   return snap.docs.map((doc) => fromDoc(doc.id, doc.data()));
 };
 
+// obtiene los ids de los tips guardados por un usuario
 const loadSavedIds = async (userId: string): Promise<Set<string>> => {
   const snap = await savedCol(userId).get();
   return new Set(snap.docs.map((doc) => doc.id));
 };
 
+// busca un tip por su id
 const findTip = async (tipId: string, notFoundMessage = "Tip no encontrado"): Promise<Tip> => {
   await ensureCatalog();
   const snap = await tipsCol.doc(tipId).get();
@@ -68,13 +75,15 @@ const findTip = async (tipId: string, notFoundMessage = "Tip no encontrado"): Pr
   return fromDoc(snap.id, snap.data() ?? {});
 };
 
+// verifica si un usuario guardo un tip
 const isSaved = async (userId: string, tipId: string): Promise<boolean> =>
   (await savedCol(userId).doc(tipId).get()).exists;
 
 export const tipService = {
-  // Se llama al arrancar el servidor para sembrar el catálogo si está vacío
+  // carga el catalogo inicial al iniciar el servidor
   ensureCatalog,
 
+  // consulta y filtra los tips disponibles
   async listTips(userId: string, filters: ListTipsFilters): Promise<ListTipsResponseDto> {
     const tag = filters.tag ? fold(filters.tag) : undefined;
     const term = filters.search ? fold(filters.search) : undefined;
@@ -109,8 +118,10 @@ export const tipService = {
     };
   },
 
+  // consulta el contenido completo de un tip
   async getTip(userId: string, tipId: string): Promise<TipDetailDto> {
     const [tip, saved] = await Promise.all([findTip(tipId), isSaved(userId, tipId)]);
+
     return {
       id: tip.id,
       title: tip.title,
@@ -123,9 +134,10 @@ export const tipService = {
     };
   },
 
+  // obtiene las etiquetas y su cantidad de tips
   async listTags(): Promise<ListTipTagsResponseDto> {
-    // Conteo de tips por etiqueta (sin distinguir mayúsculas ni acentos)
     const counts = new Map<string, { name: string; count: number }>();
+
     for (const tip of await loadTips()) {
       for (const tag of tip.tags) {
         const key = fold(tag);
@@ -134,35 +146,42 @@ export const tipService = {
         counts.set(key, entry);
       }
     }
+
     const tags = [...counts.values()].sort(
       (a, b) => b.count - a.count || a.name.localeCompare(b.name, "es"),
     );
+
     return { tags };
   },
 
+  // guarda un tip en los favoritos del usuario
   async saveTip(userId: string, tipId: string): Promise<SaveTipResponseDto> {
     await findTip(tipId, "Tip no existe");
     if (await isSaved(userId, tipId)) throw new HttpError(409, "El tip ya estaba guardado");
 
     await savedCol(userId).doc(tipId).set({ savedAt: new Date() });
+
     return { message: "Tip guardado en favoritos", tipId, isSaved: true };
   },
 
+  // elimina un tip de los favoritos del usuario
   async unsaveTip(userId: string, tipId: string): Promise<SaveTipResponseDto> {
     await findTip(tipId);
     if (!(await isSaved(userId, tipId))) throw new HttpError(404, "El tip no estaba en tus guardados");
 
     await savedCol(userId).doc(tipId).delete();
+
     return { message: "Tip eliminado de favoritos", tipId, isSaved: false };
   },
 };
 
-// ---- Catálogo inicial de tips (semilla). Se guarda en Firestore la primera vez ----
-// Temporal, hasta tener un panel para administrarlos.
+// genera una fecha tomando como referencia los dias anteriores
 const daysAgo = (d: number): Date => new Date(Date.now() - d * 86_400_000);
 
+// almacena los tips que se cargan inicialmente en firestore
 const SEED: [Omit<Tip, "id" | "createdAt">, number][] = [];
 
+// agrega un tip al catalogo inicial
 const seed = (data: Omit<Tip, "id" | "createdAt">, agoDays: number): void => {
   SEED.push([data, agoDays]);
 };
@@ -181,6 +200,7 @@ seed(
   },
   10,
 );
+
 seed(
   {
     title: "Active Recall (recuerdo activo)",
@@ -195,6 +215,7 @@ seed(
   },
   8,
 );
+
 seed(
   {
     title: "Repaso espaciado",
@@ -209,6 +230,7 @@ seed(
   },
   6,
 );
+
 seed(
   {
     title: "Técnica Feynman",
@@ -223,6 +245,7 @@ seed(
   },
   4,
 );
+
 seed(
   {
     title: "Prepara la semana de parciales",

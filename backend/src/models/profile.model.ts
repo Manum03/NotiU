@@ -1,3 +1,4 @@
+// interfaz que define la estructura de un perfil de usuario y los datos academicos y personales que almacena
 export interface Profile {
   userId: string;
   bio?: string;

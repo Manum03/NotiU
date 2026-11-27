@@ -56,26 +56,7 @@ type SubjectDetail = {
   }[];
 };
 
-const STATUS_TONES = {
-  cursando: {
-    accent: '#E47D9B',
-    background: ['#10060A', '#2B1115', '#35101D'],
-    card: '#2B1115',
-    border: '#87415A',
-  },
-  pendiente: {
-    accent: '#E5A16F',
-    background: ['#10060A', '#2B1115', '#35101D'],
-    card: '#260A13',
-    border: '#805039',
-  },
-  aprobada: {
-    accent: '#BDA0D4',
-    background: ['#10060A', '#2B1115', '#35101D'],
-    card: '#35101D',
-    border: '#70517F',
-  },
-} as const;
+
 
 const ACTIVITY_OPTIONS = Object.keys(
   ACTIVITY_LABEL,
@@ -169,7 +150,7 @@ function Chip({ label, active, color, onPress }: ChipProps) {
     : hasCustomColor ? chipColor + '12' : 'transparent';
 
   const textColor = active
-    ? hasCustomColor ? '#18080D' : COLORS.white
+    ? hasCustomColor ? COLORS.white : COLORS.white
     : hasCustomColor ? chipColor : COLORS.muted;
 
   return (
@@ -190,7 +171,7 @@ function Chip({ label, active, color, onPress }: ChipProps) {
       ]}
     >
       {active && (
-        <Lucide name="check" size={13} color={hasCustomColor ? '#18080D' : COLORS.white} />
+        <Lucide name="check" size={13} color={hasCustomColor ? COLORS.white : COLORS.white} />
       )}
       <Text style={[styles.chipText, { color: textColor }]}>
         {label}
@@ -205,7 +186,12 @@ export default function AddSubjectScreen({navigation, route,}: Props) {
   const styles = useMemo(() => createStyles(COLORS), [COLORS]);const [name, setName] = useState('');const [teacher, setTeacher] = useState('');const [code, setCode] = useState(''); const [credits, setCredits] = useState(''); const [semester, setSemester] = useState(''); const [description, setDescription] = useState(''); const [status, setStatus] = useState< 'cursando' | 'pendiente' | 'aprobada'>('cursando');
   
   const statusTheme = {
-    ...STATUS_TONES[status],
+    accent:
+    status === 'cursando'
+      ? COLORS.primary
+      : status === 'pendiente'
+        ? COLORS.warning
+        : COLORS.soft,
     background: [COLORS.background, COLORS.card, COLORS.darkWine] as const,
     card: COLORS.card,
     border: COLORS.border,
@@ -716,19 +702,19 @@ export default function AddSubjectScreen({navigation, route,}: Props) {
         <View style={styles.chipsRow}>
           <Chip
             label="CURSANDO"
-            color={STATUS_TONES.cursando.accent}
+            color={colors.primary}
             active={status === 'cursando'}
             onPress={() => setStatus('cursando')}
           />
           <Chip
             label="PENDIENTE"
-            color={STATUS_TONES.pendiente.accent}
+            color={colors.warning}
             active={status === 'pendiente'}
             onPress={() => setStatus('pendiente')}
           />
           <Chip
             label="APROBADA"
-            color={STATUS_TONES.aprobada.accent}
+            color={colors.soft}
             active={status === 'aprobada'}
             onPress={() => setStatus('aprobada')}
           />
@@ -949,7 +935,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {
             disabled={saving}
           >
             {saving ? (
-              <ActivityIndicator color="#18080D" />
+              <ActivityIndicator color={COLORS.white} />
             ) : (
               <View
                 style={{
@@ -962,7 +948,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {
                 <Lucide
                   name="check"
                   size={18}
-                  color="#18080D"
+                  color={COLORS.white}
                 />
 
                 <Text style={[styles.buttonText, { color: COLORS.text }]}>
@@ -1125,7 +1111,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {
                   >
                     <Text
                       style={{
-                        color: selected ? '#18080D' : isToday ? statusTheme.accent : COLORS.text,
+                        color: selected ? COLORS.white : isToday ? statusTheme.accent : COLORS.text,
                         fontSize: 13,
                         fontWeight: selected || isToday ? '900' : '500',
                       }}
@@ -1226,7 +1212,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {
                   paddingVertical: 11,
                 }}
               >
-                <Text style={{ color: timeMode === 'hour' ? '#18080D' : COLORS.text, fontSize: 25, fontWeight: '900' }}>
+                <Text style={{ color: timeMode === 'hour' ? COLORS.white : COLORS.text, fontSize: 25, fontWeight: '900' }}>
                   {selectedHour}
                 </Text>
               </Pressable>
@@ -1242,7 +1228,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {
                   paddingVertical: 11,
                 }}
               >
-                <Text style={{ color: timeMode === 'minute' ? '#18080D' : COLORS.text, fontSize: 25, fontWeight: '900' }}>
+                <Text style={{ color: timeMode === 'minute' ? COLORS.white : COLORS.text, fontSize: 25, fontWeight: '900' }}>
                   {selectedMinute}
                 </Text>
               </Pressable>
@@ -1259,7 +1245,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {
                       backgroundColor: period === value ? statusTheme.accent : COLORS.darkWine,
                     }}
                   >
-                    <Text style={{ color: period === value ? '#18080D' : COLORS.muted, fontSize: 10, fontWeight: '900' }}>
+                    <Text style={{ color: period === value ? COLORS.white : COLORS.muted, fontSize: 10, fontWeight: '900' }}>
                       {value}
                     </Text>
                   </Pressable>
@@ -1359,7 +1345,7 @@ export default function AddSubjectScreen({navigation, route,}: Props) {
                       backgroundColor: active ? statusTheme.accent : 'transparent',
                     }}
                   >
-                    <Text style={{ color: active ? '#18080D' : COLORS.text, fontSize: 12, fontWeight: '800' }}>
+                    <Text style={{ color: active ? COLORS.white : COLORS.text, fontSize: 12, fontWeight: '800' }}>
                       {label}
                     </Text>
                   </Pressable>
@@ -1666,6 +1652,9 @@ function createStyles(COLORS: SubjectScreenColors) {
   },
   });
 }
+
+
+
 
 
 

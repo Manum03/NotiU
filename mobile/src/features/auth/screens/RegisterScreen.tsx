@@ -1,4 +1,4 @@
-
+﻿
 import { useMemo, useState } from 'react';
 
 import { LinearGradient } from 'expo-linear-gradient';
@@ -57,8 +57,8 @@ export default function RegisterScreen({
   );
 
   const gradientColors: [string, string, string] = isLight
-    ? ['#DB324C', '#AA0330', '#260A13']
-    : ['#AA0330', '#800427', '#260A13'];
+    ? [colors.primary, colors.primaryDark, colors.surfaceDark]
+    : [colors.primary, colors.primaryDark, colors.surfaceDark];
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -86,24 +86,24 @@ export default function RegisterScreen({
 
     if (!emailRegex.test(email.trim())) {
       Alert.alert(
-        'Correo no válido',
-        'Ingresa una dirección de correo electrónico válida.'
+        'Correo no vÃ¡lido',
+        'Ingresa una direcciÃ³n de correo electrÃ³nico vÃ¡lida.'
       );
       return;
     }
 
     if (password.length < 8) {
       Alert.alert(
-        'Contraseña muy corta',
-        'La contraseña debe tener mínimo 8 caracteres.'
+        'ContraseÃ±a muy corta',
+        'La contraseÃ±a debe tener mÃ­nimo 8 caracteres.'
       );
       return;
     }
 
     if (password !== confirmPassword) {
       Alert.alert(
-        'Las contraseñas no coinciden',
-        'Verifica que ambas contraseñas sean iguales.'
+        'Las contraseÃ±as no coinciden',
+        'Verifica que ambas contraseÃ±as sean iguales.'
       );
       return;
     }
@@ -147,17 +147,17 @@ export default function RegisterScreen({
             >
               <Stop
                 offset="0%"
-                stopColor={isLight ? '#DB324C' : '#AA0330'}
+                stopColor={colors.primary}
                 stopOpacity={isLight ? '0.24' : '0.8'}
               />
               <Stop
                 offset="35%"
-                stopColor={isLight ? '#AA0330' : '#800427'}
+                stopColor={colors.primaryDark}
                 stopOpacity={isLight ? '0.13' : '0.5'}
               />
               <Stop
                 offset="70%"
-                stopColor={isLight ? '#F9D1D7' : '#4E021A'}
+                stopColor={colors.surface}
                 stopOpacity={isLight ? '0.08' : '0.22'}
               />
               <Stop
@@ -245,7 +245,7 @@ export default function RegisterScreen({
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>
-              Correo electrónico
+              Correo electrÃ³nico
             </Text>
 
             <View style={styles.inputWrapper}>
@@ -271,7 +271,7 @@ export default function RegisterScreen({
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>
-              Contraseña
+              ContraseÃ±a
             </Text>
 
             <View style={styles.inputWrapper}>
@@ -283,7 +283,7 @@ export default function RegisterScreen({
 
               <TextInput
                 style={styles.input}
-                placeholder="Mínimo 8 caracteres"
+                placeholder="MÃ­nimo 8 caracteres"
                 placeholderTextColor={colors.soft}
                 secureTextEntry
                 value={password}
@@ -295,7 +295,7 @@ export default function RegisterScreen({
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>
-              Confirmar contraseña
+              Confirmar contraseÃ±a
             </Text>
 
             <View style={styles.inputWrapper}>
@@ -307,7 +307,7 @@ export default function RegisterScreen({
 
               <TextInput
                 style={styles.input}
-                placeholder="Repite tu contraseña"
+                placeholder="Repite tu contraseÃ±a"
                 placeholderTextColor={colors.soft}
                 secureTextEntry
                 value={confirmPassword}
@@ -334,7 +334,7 @@ export default function RegisterScreen({
             style={styles.button}
           >
             {loading ? (
-              <ActivityIndicator color="#E9DDD3" />
+              <ActivityIndicator color={colors.white} />
             ) : (
               <>
                 <Text style={styles.buttonText}>
@@ -344,7 +344,7 @@ export default function RegisterScreen({
                 <Lucide
                   name="arrow-right"
                   size={18}
-                  color="#E9DDD3"
+                  color={colors.white}
                 />
               </>
             )}
@@ -354,7 +354,7 @@ export default function RegisterScreen({
         <View style={styles.separatorContainer}>
           <View style={styles.separatorLine} />
           <Text style={styles.separatorText}>
-            O REGÍSTRATE CON
+            O REGÃSTRATE CON
           </Text>
           <View style={styles.separatorLine} />
         </View>
@@ -366,7 +366,7 @@ export default function RegisterScreen({
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>
-            ¿Ya tienes una cuenta?
+            Â¿Ya tienes una cuenta?
           </Text>
 
           <Pressable
@@ -374,13 +374,13 @@ export default function RegisterScreen({
             disabled={loading}
           >
             <Text style={styles.loginLink}>
-              Inicia sesión
+              Inicia sesiÃ³n
             </Text>
           </Pressable>
         </View>
 
         <Text style={styles.bottomCaption}>
-          ORGANIZA · APRENDE · AVANZA
+          ORGANIZA Â· APRENDE Â· AVANZA
         </Text>
       </ScrollView>
 
@@ -403,7 +403,7 @@ export default function RegisterScreen({
                 <Lucide
                   name="check"
                   size={29}
-                  color={isLight ? '#FFFFFF' : '#E9DDD3'}
+                  color={colors.white}
                 />
               </View>
 
@@ -412,15 +412,15 @@ export default function RegisterScreen({
               </Text>
 
               <Text style={styles.modalTitle}>
-                ¡CUENTA CREADA CORRECTAMENTE!
+                Â¡CUENTA CREADA CORRECTAMENTE!
               </Text>
 
               <View style={styles.modalDivider} />
 
               <Text style={styles.modalMessage}>
-                Tu cuenta se creó correctamente. Ya puedes
-                iniciar sesión con tu correo electrónico y
-                contraseña.
+                Tu cuenta se creÃ³ correctamente. Ya puedes
+                iniciar sesiÃ³n con tu correo electrÃ³nico y
+                contraseÃ±a.
               </Text>
 
               <Pressable
@@ -437,13 +437,13 @@ export default function RegisterScreen({
                   style={styles.modalButton}
                 >
                   <Text style={styles.modalButtonText}>
-                    IR A INICIAR SESIÓN
+                    IR A INICIAR SESIÃ“N
                   </Text>
 
                   <Lucide
                     name="arrow-right"
                     size={17}
-                    color="#E9DDD3"
+                    color={colors.white}
                   />
                 </LinearGradient>
               </Pressable>
@@ -599,7 +599,7 @@ function createStyles(
     buttonText: {
       fontFamily: 'BebasNeue_400Regular',
       fontSize: 20,
-      color: '#E9DDD3',
+      color: colors.white,
       letterSpacing: 0.5,
     },
 
@@ -669,7 +669,7 @@ function createStyles(
     },
 
     modalCard: {
-      backgroundColor: isLight ? '#FCE5E8' : '#16080E',
+      backgroundColor: colors.surface,
       borderRadius: 22,
       paddingHorizontal: 25,
       paddingVertical: 30,
@@ -738,7 +738,8 @@ function createStyles(
     modalButtonText: {
       fontFamily: 'BebasNeue_400Regular',
       fontSize: 19,
-      color: '#E9DDD3',
+      color: colors.white,
     },
   });
 }
+

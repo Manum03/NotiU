@@ -38,6 +38,10 @@ import { getSession } from '../../../services/storage/authStorage';
 import type { TaskSource } from '../../../models/task';
 import DeliveriesSection from '../components/DeliveriesSection';
 
+// tipos de datos
+// son las formas de los datos que usa la pantalla
+// sirven para que typescript valide lo que llega del backend y lo que se guarda en el estado
+
 // estados de una actividad
 // definen en que etapa se encuentra una actividad
 type TaskStatus = 'pendiente' | 'en_curso' | 'realizada';
@@ -66,7 +70,7 @@ type Task = {
   updatedAt: string;
   completedAt: string | null;
 
-  // campos que agrega el backend (tareas importadas de moodle/classroom)
+  // campos que agrega el backend (tareas importadas de moodle o classroom)
   source: TaskSource;
   courseName: string | null;
   url: string | null;
@@ -98,9 +102,15 @@ type Integration = {
   status: 'active' | 'error' | 'needs_reauth' | null;
 };
 
+// respuesta de integraciones
+// describe lo que devuelve el endpoint /integrations
 type IntegrationsResponse = {
   data: Integration[];
 };
+
+// constantes del calendario
+// son listas fijas de textos en espanol
+// sirven para mostrar los meses y los dias de la semana
 
 // nombres de los meses para el selector manual de fecha
 const MONTHS = [
@@ -110,6 +120,10 @@ const MONTHS = [
 
 // dias de la semana empezando por lunes
 const WEEK_DAYS = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+
+// funciones auxiliares
+// son funciones pequenas que no dependen de la pantalla
+// sirven para manejar fechas y textos de forma reutilizable
 
 // fecha a formato yyyy-mm-dd
 // se usa para comparar fechas con el back
@@ -124,7 +138,7 @@ function parseDate(value: string): Date {
   return new Date(year, month - 1, day);
 }
 
-// suma/resta dias a una fecha
+// suma o resta dias a una fecha
 // sirve para moverse entre dias y semanas
 function addDays(date: Date, amount: number): Date {
   const result = new Date(date);
@@ -150,7 +164,8 @@ function formatShortDate(date: Date): string {
   });
 }
 
-// saludo del encabezado segun la hora del dia
+// saludo del encabezado
+// elige el mensaje segun la hora del dia
 function getGreeting(): string {
   const hour = new Date().getHours();
 
@@ -173,8 +188,9 @@ function getMotivationalMessage(): string {
   return messages[Math.floor(Math.random() * messages.length)];
 }
 
-// obtiene el nombre del usuario para el encabezado
-// usa el primer dato disponible y, si no hay ninguno, muestra "estudiante"
+// nombre del usuario
+// obtiene el nombre para el encabezado usando el primer dato disponible
+// si no hay ninguno, muestra "estudiante"
 function getUserName(user: UserInfo | null): string {
   if (!user) return 'ESTUDIANTE';
 
@@ -188,39 +204,46 @@ function getUserName(user: UserInfo | null): string {
 }
 
 // propiedades de la pantalla inicial
-// reciben los datos de navegacion de la pantalla Home
+// reciben los datos de navegacion de la pantalla home
 type HomeScreenProps = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
 // componente principal de la pantalla inicial
 // administra los datos, el calendario, la planificacion, el progreso y las acciones disponibles para el usuario
-
+// sirve como punto de entrada de la app una vez el usuario inicia sesion
 export default function HomeScreen({ navigation }: HomeScreenProps) {
   const { colors, mode } = useAppTheme();
 
   const isLight = mode === 'light';
 
+  // colores de la pantalla
+  // renombran los colores del tema para usarlos dentro del componente
   const COLORS = {
-    background: isLight ? '#F9D1D7' : colors.background,
-    card: isLight ? '#FCE5E8' : colors.surfaceDark,
-    cardLight: isLight ? '#FFF0F2' : colors.surface,
-    wine: isLight ? '#800427' : colors.primaryDark,
-    brightWine: isLight ? '#AA0330' : colors.primary,
-    darkWine: isLight ? '#F1C4CC' : colors.primaryDeep,
-    text: isLight ? '#260A13' : colors.text,
-    muted: isLight ? '#6B303B' : colors.muted,
-    soft: isLight ? '#9A6871' : colors.soft,
-    border: isLight ? '#D8BFBC' : colors.border,
+    background: colors.background,
+    card: colors.surface,
+    cardLight: colors.surfaceDark,
+    wine: colors.primaryDark,
+    brightWine: colors.primary,
+    darkWine: colors.primaryDeep,
+    text: colors.text,
+    muted: colors.muted,
+    soft: colors.soft,
+    border: colors.border,
     white: colors.white,
   };
 
+  // estilos de la pantalla
+  // se recalculan solo cuando cambia el tema
   const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
 
-  // actis y datos de usuario
+  // estados de la pantalla
+  // guardan los datos y el comportamiento visual que cambia mientras el usuario usa la pantalla
+
+  // actividades y datos de usuario
   const [tasks, setTasks] = useState<Task[]>([]);
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [user, setUser] = useState<UserInfo | null>(null);
 
-  // estados para controlar carga/errores
+  // estados para controlar carga y errores
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -245,12 +268,15 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const [formDay, setFormDay] = useState(String(new Date().getDate()));
 
   // mensaje motivacional durante la sesion
-  // (se pasa la funcion sin parentesis para que se ejecute una sola vez)
+  // se pasa la funcion sin parentesis para que se ejecute una sola vez
   const [motivationalMessage] = useState(getMotivationalMessage);
 
-  // conexion backend
+  // conexion con el backend
+  // son las funciones que piden y envian datos al servidor
+  // sirven para cargar las actividades, el estado de las plataformas y la sesion del usuario
 
-  // recupera las actis del usuario desde el endpoint /tasks
+  // carga de actividades
+  // recupera las actividades del usuario desde el endpoint /tasks
   // sirve para cargar la informacion de la pantalla al abrirla, al volver a ella o al refrescarla
   const loadTasks = useCallback(async (showLoader = true) => {
     try {
@@ -265,20 +291,24 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         throw new Error('No se encontró una sesión activa. Inicia sesión nuevamente.');
       }
 
-      // solicita las actis al back
+      // solicita las actividades al back
       const response = await apiRequest<TasksResponse>('/tasks', {
         method: 'GET',
         token: session.token,
       });
 
-      // actualiza las actis y la info del usuario
+      // actualiza las actividades y la info del usuario
       setTasks(response.tasks ?? []);
+      setUser((session.user ?? null) as UserInfo | null);
 
-      // estado de las plataformas conectadas (si falla, no bloquea el home)
-      apiRequest<IntegrationsResponse>('/integrations', { method: 'GET', token: session.token })
+      // estado de las plataformas conectadas
+      // si falla, no bloquea el home
+      apiRequest<IntegrationsResponse>('/integrations', {
+        method: 'GET',
+        token: session.token,
+      })
         .then((result) => setIntegrations(result.data ?? []))
         .catch(() => setIntegrations([]));
-      setUser((session.user ?? null) as UserInfo | null);
     } catch (err) {
       // muestra mensaje si ocurre un problema con la solicitud
       setError(
@@ -292,8 +322,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     }
   }, []);
 
-  // carga las actis cuando se abre la pantalla y cada vez que se vuelve a ella
-  // (por ejemplo, despues de crear una tarea o conectar moodle)
+  // carga al enfocar la pantalla
+  // carga las actividades cuando se abre la pantalla y cada vez que se vuelve a ella
+  // por ejemplo, despues de crear una tarea o conectar moodle
   const loadedOnce = useRef(false);
 
   useEffect(() => {
@@ -301,6 +332,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       loadTasks(!loadedOnce.current);
       loadedOnce.current = true;
     });
+
     return unsubscribe;
   }, [navigation, loadTasks]);
 
@@ -308,31 +340,38 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   // indica si la plataforma esta conectada, con errores o necesita reconectarse
   const integrationLabel = (provider?: Integration['provider']): string | null => {
     const integration = integrations.find((item) => item.provider === provider);
+
     if (!integration?.connected) return null;
     if (integration.status === 'needs_reauth') return 'Reconectar';
     if (integration.status === 'error') return 'Con errores';
+
     return 'Conectado';
   };
 
-  // refresca la pantalla deslizando hacia abajo
+  // refresco de pantalla
+  // recarga los datos al deslizar hacia abajo
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     loadTasks(false);
   }, [loadTasks]);
 
+  // datos calculados
+  // son valores que se derivan de las actividades cargadas
+  // sirven para llenar el resumen, las listas y el progreso sin pedir mas datos al servidor
+
   // fecha actual en formato yyyy-mm-dd
   const today = formatDate(new Date());
 
-  // actis que aun no estan realizadas
+  // actividades que aun no estan realizadas
   const unfinishedTasks = useMemo(
     () => tasks.filter(task => task.status !== 'realizada'),
     [tasks]
   );
 
-  // cantidad de actis pendientes/en curso
+  // cantidad de actividades pendientes o en curso
   const pendingCount = unfinishedTasks.length;
 
-  // proximas actis ordenadas por fecha y hora
+  // proximas actividades ordenadas por fecha y hora
   const upcomingTasks = useMemo(() => {
     return unfinishedTasks
       .filter(task => task.dueDate && task.dueDate >= today)
@@ -345,7 +384,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       });
   }, [unfinishedTasks, today]);
 
-  // actis realizadas ordenadas desde la mas reciente
+  // actividades realizadas ordenadas desde la mas reciente
   const completedTasks = useMemo(
     () =>
       tasks
@@ -354,17 +393,17 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     [tasks]
   );
 
-  // cantidad de actis completadas/totales
+  // cantidad de actividades completadas y totales
   const completedCount = completedTasks.length;
   const totalCount = tasks.length;
 
-  // calcula el porcentaje de progreso
+  // porcentaje de progreso
   const progress =
     totalCount > 0
       ? Math.round((completedCount / totalCount) * 100)
       : 0;
 
-  // actis pendientes segun el dia seleccionado
+  // actividades pendientes segun el dia seleccionado
   const selectedDayTasks = useMemo(
     () =>
       tasks
@@ -378,8 +417,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   );
 
   // calendario dinamico
+  // son los calculos de los dias del mes y de la semana
+  // sirven para dibujar el calendario y la planificacion
 
-  // genera los dias del mes visible, incluye dias del mes anterior y siguiente
+  // dias del mes visible
+  // incluye dias del mes anterior y siguiente para completar las filas
   const calendarDays = useMemo(() => {
     const year = visibleMonth.getFullYear();
     const month = visibleMonth.getMonth();
@@ -387,13 +429,14 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     const firstDay = new Date(year, month, 1);
     const offset = (firstDay.getDay() + 6) % 7;
 
-    // calcula si es 28, 29, 30 o 31 dias
+    // calcula si el mes tiene 28, 29, 30 o 31 dias
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
     const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
 
     return Array.from({ length: totalCells }, (_, index) => {
       const date = new Date(year, month, index - offset + 1);
+
       return {
         date,
         dateString: formatDate(date),
@@ -402,14 +445,15 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     });
   }, [visibleMonth]);
 
+  // dias de la semana
   // genera los 7 dias de la semana para la planificacion
   const weekDays = useMemo(
     () => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
     [weekStart]
   );
 
-  // calcula cuantos dias tiene el mes elegido para el formulario
-  // valida febrero y los años bisiestos
+  // dias del mes en el formulario
+  // calcula cuantos dias tiene el mes elegido y valida febrero y los anios bisiestos
   const formDaysInMonth = useMemo(() => {
     const year = Number(formYear);
 
@@ -417,6 +461,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
     return new Date(year, formMonth + 1, 0).getDate();
   }, [formYear, formMonth]);
+
+  // acciones del calendario
+  // son las funciones que cambian la fecha, el mes y la semana que se muestran
+  // sirven para que el usuario navegue por el calendario y la planificacion
 
   // cambia el mes visible usando las flechas de los lados
   function changeMonth(direction: number) {
@@ -442,15 +490,19 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     setWeekStart(current => addDays(current, direction * 7));
   }
 
-  // regresa planificacion/calendario a la fecha actual
+  // regresa planificacion y calendario a la fecha actual
   function goToToday() {
     const now = new Date();
+
     setSelectedDate(now);
     setVisibleMonth(new Date(now.getFullYear(), now.getMonth(), 1));
     setWeekStart(getMonday(now));
   }
 
-  // cajita con la fecha actual
+  // selector manual de fecha
+  // son las funciones de la cajita donde el usuario escribe una fecha
+  // sirven para abrirla, validarla y saltar a esa fecha en el calendario
+
   // abre el selector manual de fecha con la fecha seleccionada como valor inicial
   function openDateSelector() {
     setFormYear(String(selectedDate.getFullYear()));
@@ -465,7 +517,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     const year = Number(formYear);
     const day = Number(formDay);
 
-    // comprueba que el año sea valido
+    // comprueba que el anio sea valido
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
       Alert.alert('Año no válido', 'Escribe un año entre 2000 y 2100.');
       return;
@@ -506,14 +558,15 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     }
   }
 
-  // actualiza el año escrito en la cajita
+  // actualiza el anio escrito en la cajita
   function changeFormYear(value: string) {
-    // permite solo numeros y un max de 4 caracteres
+    // permite solo numeros y un maximo de 4 caracteres
     const cleanValue = value.replace(/[^0-9]/g, '').slice(0, 4);
     setFormYear(cleanValue);
+
     const year = Number(cleanValue);
 
-    // ajusta si el año modifica la cantidad de dias del mes
+    // ajusta si el anio modifica la cantidad de dias del mes
     if (cleanValue.length === 4 && year >= 1) {
       const maxDays = new Date(year, formMonth + 1, 0).getDate();
 
@@ -524,8 +577,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   }
 
   // completar actividades
-
-  // envia solicitud al back para marcar una acti como realizada
+  // envia la solicitud al back para marcar una actividad como realizada
+  // sirve para que el usuario avance en su progreso desde cualquier lista
   async function completeTask(taskId: string) {
     try {
       const session = await getSession();
@@ -539,7 +592,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         token: session.token,
       });
 
-      // recarga las actis para mostrar el nuevo estado
+      // recarga las actividades para mostrar el nuevo estado
       await loadTasks(false);
     } catch (err) {
       Alert.alert(
@@ -550,8 +603,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   }
 
   // fila de actividad
-
-  // construye fila reutilizable para mostrar una acti
+  // construye una fila reutilizable con el titulo, la fecha, el estado y el boton de completar
+  // sirve para mostrar una actividad en la lista de proximas actividades
   function renderTaskRow(task: Task, showDate = false) {
     const statusLabel = task.status === 'en_curso' ? 'EN CURSO' : 'PENDIENTE';
 
@@ -589,7 +642,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         </View>
 
         {
-          // boton para completar la acti
+          // boton para completar la actividad
           // marca la actividad como realizada
         }
         <Pressable
@@ -608,8 +661,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   }
 
   // pantalla de carga
-
   // se muestra mientras cargan los datos del back
+  // sirve para que el usuario sepa que la app esta trabajando
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -630,7 +683,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
   // interfaz principal
   // organiza el encabezado, el resumen, el calendario, las actividades, la planificacion, el progreso y las conexiones
-
+  // sirve para que el usuario vea y gestione todo desde una sola pantalla
   return (
     <View style={styles.container}>
       <KeyboardAvoidingView
@@ -654,6 +707,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           {
             // encabezado
             // muestra la fecha, el saludo, el nombre del usuario y las acciones del encabezado
+            // sirve para dar la bienvenida y dar acceso rapido a las acciones principales
           }
           <View style={styles.header}>
             <Image
@@ -689,7 +743,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
           {
             // tarjeta de error
-            // avisa que no se pudieron cargar las actividades y permite reintentar
+            // avisa que no se pudieron cargar las actividades
+            // sirve para que el usuario pueda reintentar la carga
           }
           {error !== '' ? (
             <View style={styles.errorCard}>
@@ -716,6 +771,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           {
             // resumen de actividades
             // muestra el total de tareas pendientes y de proximas entregas
+            // sirve para dar un vistazo rapido a la carga de trabajo
           }
           <View style={styles.summaryContainer}>
             <View style={styles.summaryCard}>
@@ -759,6 +815,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           {
             // calendario
             // muestra el mes visible, permite elegir un dia y marca los dias con actividades
+            // sirve para consultar las fechas y seleccionar el dia que se quiere planificar
           }
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
@@ -872,6 +929,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           {
             // proximas actividades
             // muestra las tres actividades mas cercanas ordenadas por fecha y hora
+            // sirve para saber que se debe hacer primero
           }
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
@@ -889,9 +947,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   size={34}
                   color={COLORS.brightWine}
                 />
+
                 <Text style={styles.emptyMessage}>
                   No tienes próximas actividades.
                 </Text>
+
                 <Text style={styles.emptySubmessage}>
                   ¡Disfruta el tiempo que tienes libre!
                 </Text>
@@ -910,7 +970,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           </View>
 
           {
-            // entregas pendientes (tambien las importadas de moodle/classroom) agrupadas por fecha
+            // entregas pendientes
+            // muestra las entregas agrupadas por fecha, tambien las importadas de moodle y classroom
+            // sirve para abrir el detalle de cada tarea
           }
           <DeliveriesSection
             tasks={tasks}
@@ -920,6 +982,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           {
             // planificacion
             // muestra las tareas del dia seleccionado y permite moverse entre los dias de la semana
+            // sirve para organizar lo que se debe hacer cada dia
           }
           <View style={styles.planningCard}>
             <View style={styles.planningHeader}>
@@ -1028,9 +1091,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               {selectedDayTasks.length === 0 ? (
                 <View style={styles.emptyState}>
                   <Lucide name="coffee" size={32} color={COLORS.brightWine} />
+
                   <Text style={styles.emptyMessage}>
                     No hay tareas para este día.
                   </Text>
+
                   <Text style={styles.emptySubmessage}>
                     Puedes aprovechar para adelantar otras actividades.
                   </Text>
@@ -1039,7 +1104,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                 selectedDayTasks.map(task => (
                   <View key={task.id} style={styles.dayTaskRow}>
                     {
-                      // icono segun el tipo de acti
+                      // icono segun el tipo de actividad
                     }
                     <View style={styles.dayTaskIcon}>
                       <Lucide
@@ -1057,6 +1122,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
                     <View style={styles.dayTaskInfo}>
                       <Text style={styles.dayTaskTitle}>{task.title}</Text>
+
                       <Text style={styles.dayTaskTime}>
                         {task.dueTime || 'Sin hora definida'}
                       </Text>
@@ -1081,6 +1147,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           {
             // actividades realizadas
             // muestra las cinco actividades completadas mas recientes
+            // sirve para ver los avances que ya se lograron
           }
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
@@ -1098,9 +1165,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   size={34}
                   color={COLORS.brightWine}
                 />
+
                 <Text style={styles.emptyMessage}>
                   Aún no tienes actividades realizadas.
                 </Text>
+
                 <Text style={styles.emptySubmessage}>
                   Tus avances aparecerán aquí.
                 </Text>
@@ -1131,6 +1200,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           {
             // progreso
             // muestra el porcentaje de actividades completadas con un circulo, una barra y un mensaje motivacional
+            // sirve para que el usuario vea cuanto ha avanzado
           }
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
@@ -1202,6 +1272,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           {
             // conexiones
             // muestra las plataformas de estudio y permite conectar moodle, classroom u otras
+            // sirve para traer las actividades de otras plataformas a notiu
           }
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeader}>
@@ -1253,6 +1324,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                     <Text style={styles.connectionText}>
                       {platform.name}
                     </Text>
+
                     {integrationLabel(platform.provider) && (
                       <Text style={styles.connectionStatus}>
                         {integrationLabel(platform.provider)}
@@ -1281,7 +1353,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
       {
         // modal para elegir fecha
-        // permite escribir el año y el dia, elegir el mes de una lista y saltar a esa fecha en el calendario
+        // permite escribir el anio y el dia, elegir el mes de una lista y saltar a esa fecha en el calendario
+        // sirve para ir rapido a cualquier fecha sin recorrer el calendario mes a mes
       }
       <Modal
         visible={dateModalVisible}
@@ -1462,6 +1535,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       {
         // barra de navegacion inferior
         // permite moverse entre inicio, materias y tareas
+        // sirve para cambiar de pantalla sin salir de la app
       }
       <BottomNavigation
         activeScreen="Home"
@@ -1475,25 +1549,29 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
 // estilos de la pantalla inicial
 // definen la distribucion, dimensiones, colores, tipografias y apariencia visual de todos los elementos de la interfaz
-
+// sirven para que la pantalla se vea igual de bien en modo claro y en modo oscuro
 function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
   const isLight = mode === 'light';
 
+  // colores de los estilos
+  // renombran los colores del tema para usarlos dentro de la hoja de estilos
   const COLORS = {
-    background: isLight ? '#F9D1D7' : colors.background,
-    card: isLight ? '#FCE5E8' : colors.surfaceDark,
-    cardLight: isLight ? '#FFF0F2' : colors.surface,
-    wine: isLight ? '#800427' : colors.primaryDark,
-    brightWine: isLight ? '#AA0330' : colors.primary,
-    darkWine: isLight ? '#F1C4CC' : colors.primaryDeep,
-    text: isLight ? '#260A13' : colors.text,
-    muted: isLight ? '#6B303B' : colors.muted,
-    soft: isLight ? '#9A6871' : colors.soft,
-    border: isLight ? '#D8BFBC' : colors.border,
+    background: colors.background,
+    card: colors.surface,
+    cardLight: colors.surfaceDark,
+    wine: colors.primaryDark,
+    brightWine: colors.primary,
+    darkWine: colors.primaryDeep,
+    text: colors.text,
+    muted: colors.muted,
+    soft: colors.soft,
+    border: colors.border,
     white: colors.white,
   };
 
   return StyleSheet.create({
+    // contenedores generales
+    // son la base de la pantalla y el area desplazable
     container: {
       flex: 1,
       backgroundColor: COLORS.background,
@@ -1509,6 +1587,8 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
       paddingBottom: 130,
     },
 
+    // pantalla de carga
+    // centra la mascota, el indicador y el texto mientras llegan los datos
     loadingContainer: {
       flex: 1,
       backgroundColor: COLORS.background,
@@ -1530,6 +1610,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // encabezado
+    // organiza la mascota, el saludo y las acciones en una sola fila
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1580,6 +1661,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // iconos del encabezado
+    // dan forma a los botones de acciones de la parte superior
     headerIcons: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1602,6 +1684,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // tarjeta de error
+    // resalta el aviso cuando falla la carga de actividades
     errorCard: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1632,6 +1715,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // resumen de actividades
+    // da forma a las tarjetas con el total de pendientes y proximas entregas
     summaryContainer: {
       gap: 13,
       marginBottom: 24,
@@ -1676,6 +1760,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // tarjetas generales
+    // son la base de cada seccion de la pantalla
     sectionCard: {
       backgroundColor: COLORS.card,
       borderWidth: 1,
@@ -1701,6 +1786,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // boton elegir fecha
+    // abre el selector manual de fecha desde el calendario
     datePickerButton: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1721,6 +1807,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // encabezado del calendario principal
+    // muestra el mes, el anio y las flechas para cambiar de mes
     monthHeader: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -1757,6 +1844,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // dias de la semana del calendario
+    // dibujan los nombres de los dias y la cuadricula de fechas
     calendarWeekDays: {
       flexDirection: 'row',
       justifyContent: 'space-around',
@@ -1828,7 +1916,8 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
       backgroundColor: COLORS.white,
     },
 
-    // pie del calendario con leyenda y boton hoy
+    // pie del calendario
+    // muestra la leyenda y el boton hoy
     calendarFooter: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1873,6 +1962,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // contadores
+    // muestran la cantidad de actividades de cada seccion
     countBadge: {
       minWidth: 38,
       height: 38,
@@ -1892,6 +1982,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // filas de actividades
+    // dan forma a cada actividad de la lista de proximas actividades
     activityRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1956,6 +2047,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // estados vacios
+    // dan forma a los mensajes que aparecen cuando una lista no tiene actividades
     emptyState: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -1981,6 +2073,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // caja de tu planificacion
+    // resalta la seccion con un borde del color principal
     planningCard: {
       backgroundColor: COLORS.card,
       borderWidth: 1.5,
@@ -2052,6 +2145,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // navegacion de semanas
+    // da forma a las flechas y al texto que permiten cambiar de semana
     weekNavigation: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -2076,6 +2170,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // selector de dias de la semana
+    // dibuja los siete botones de la semana y resalta el dia elegido
     weekSelector: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -2125,6 +2220,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // actividades del dia
+    // dan forma a cada tarea del dia seleccionado en la planificacion
     selectedDayTasks: {
       marginTop: 20,
       gap: 12,
@@ -2170,6 +2266,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // actividades realizadas
+    // dan forma a cada fila de la lista de actividades completadas
     completedTaskRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -2197,6 +2294,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // progreso
+    // dan forma al circulo, la barra y los textos del avance
     progressContent: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -2269,6 +2367,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // conexiones
+    // dan forma a la descripcion y a la cuadricula de plataformas de estudio
     connectionDescription: {
       fontFamily: 'Roboto_400Regular',
       fontSize: 15,
@@ -2343,6 +2442,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // modal de fecha
+    // da forma a la ventana emergente donde se elige la fecha
     modalOverlay: {
       flex: 1,
       width: '100%',
@@ -2416,6 +2516,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // formulario de fecha
+    // dan forma a los campos de anio, mes y dia
     formField: {
       marginBottom: 17,
     },
@@ -2553,6 +2654,7 @@ function createStyles(colors: ThemeColors, mode: 'light' | 'dark') {
     },
 
     // barra de navegacion inferior
+    // da forma a la barra flotante con los botones para cambiar de pantalla
     bottomBar: {
       position: 'absolute',
       bottom: 19,

@@ -27,9 +27,9 @@ export default function BottomNavigation({
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors } = useAppTheme();
   const isDarkTheme = colors.background.toUpperCase() === '#10060A';
-  const barBackground = isDarkTheme ? colors.primaryDark : '#FCE5E8';
-  const activeBackground = isDarkTheme ? colors.primary : '#DB324C';
-  const iconColor = isDarkTheme ? colors.white : '#800427';
+  const barBackground = isDarkTheme ? colors.primaryDark : colors.surface;
+  const activeBackground = colors.primary;
+  const iconColor = isDarkTheme ? colors.white : colors.primaryDark;
   const activeIconColor = colors.white;
 
   return (
@@ -38,7 +38,7 @@ export default function BottomNavigation({
         styles.bottomBar,
         {
           backgroundColor: barBackground,
-          borderColor: isDarkTheme ? colors.primary : '#E8AAB9',
+          borderColor: colors.border,
         },
       ]}
     >
@@ -154,6 +154,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
 
 
 

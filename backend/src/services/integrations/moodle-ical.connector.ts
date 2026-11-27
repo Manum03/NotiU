@@ -1,46 +1,58 @@
+
+// modulo de conexion con moodle mediante calendarios ical para validar enlaces descargar eventos procesar actividades y convertirlas en tareas dentro de la plataforma
+
 import ical, { ParameterValue, VEvent } from "node-ical";
 import { ExternalTask } from "../../models/task.model";
 import { endOfDayInAppTimezone } from "../../utils/dates";
 import { assertPublicUrl } from "../../utils/url-safety";
 import { ConnectorContext, ConnectorError, ReauthRequiredError, TaskConnector } from "./types";
 
-// Conector de Moodle usando el enlace de exportación del calendario (iCal).
-// En Moodle: Calendario > Importar o exportar calendarios > Exportar calendario
-//   - Eventos a exportar: "Todos"   - Período: "Eventos recientes y próximos"
-// El enlace tiene la forma:
-//   https://<moodle>/calendar/export_execute.php?userid=..&authtoken=..&preset_what=all&preset_time=recentupcoming
-// No requiere la contraseña del estudiante. El enlace es privado: se guarda cifrado.
-
+// tiempo maximo permitido para descargar el calendario de moodle en milisegundos
 const FETCH_TIMEOUT_MS = 15_000;
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
-const PAST_WINDOW_DAYS = 14; // no se importan entregas que vencieron hace más de 2 semanas
+
+// cantidad maxima de datos permitidos durante la descarga del calendario en bytes
+const MAX_BYTES = 5 * 1024 * 1024;
+
+// cantidad de dias anteriores que se tienen en cuenta para importar actividades vencidas
+const PAST_WINDOW_DAYS = 14;
+
+// cantidad maxima de caracteres permitidos en la descripcion de una actividad
 const MAX_DESCRIPTION = 2000;
 
-// Moodle agrega un sufijo al nombre según el tipo de evento ("Taller 3 is due").
-// Se quita para que el título sea solo el nombre de la actividad.
+// expresion regular para eliminar los sufijos que moodle agrega a los eventos de entrega y conservar el nombre original de la actividad
 const DUE_SUFFIX = /\s+(is due|closes|due|vence|se cierra|cierra|debe entregarse|fecha de entrega)$/i;
-// Los eventos de apertura no son entregas: se ignoran
+
+// expresion regular para identificar y excluir los eventos relacionados con la apertura de actividades
 const OPENS_SUFFIX = /\s+(opens|se abre|abre|apertura)$/i;
 
+// funcion para convertir los valores de los parametros de ical en cadenas de texto
 const text = (value: ParameterValue | undefined): string => {
   if (value === undefined || value === null) return "";
   if (typeof value === "string") return value;
+
   return String((value as { val?: unknown }).val ?? "");
 };
 
-// Valida y normaliza el enlace que pega el usuario (acepta webcal://)
+// funcion para validar y normalizar el enlace del calendario de moodle y permitir direcciones con protocolo webcal
 export const normalizeIcalUrl = (raw: string): URL => {
   let value = raw.trim();
-  if (value.toLowerCase().startsWith("webcal://")) value = `https://${value.slice("webcal://".length)}`;
+
+  if (value.toLowerCase().startsWith("webcal://")) {
+    value = `https://${value.slice("webcal://".length)}`;
+  }
+
   let url: URL;
+
   try {
     url = new URL(value);
   } catch {
     throw new ConnectorError("El enlace del calendario no es una URL válida");
   }
+
   return url;
 };
 
+// funcion para descargar el calendario de moodle y validar la seguridad disponibilidad y tamaño de la respuesta
 const download = async (url: URL): Promise<string> => {
   try {
     await assertPublicUrl(url);
@@ -49,6 +61,7 @@ const download = async (url: URL): Promise<string> => {
   }
 
   let res: Response;
+
   try {
     res = await fetch(url, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -59,72 +72,105 @@ const download = async (url: URL): Promise<string> => {
     throw new ConnectorError("No se pudo descargar el calendario de Moodle (tiempo de espera o red)");
   }
 
-  // Moodle responde 401/403 cuando el authtoken ya no es válido (p. ej. el usuario lo regeneró)
+  // validacion de errores de autenticacion para identificar enlaces vencidos o revocados
   if (res.status === 401 || res.status === 403 || res.status === 404) {
     throw new ReauthRequiredError("El enlace del calendario ya no es válido. Genera uno nuevo en Moodle.");
   }
-  if (!res.ok) throw new ConnectorError(`Moodle respondió con error ${res.status}`);
 
+  // validacion de la respuesta del servidor para identificar errores durante la descarga
+  if (!res.ok) {
+    throw new ConnectorError(`Moodle respondió con error ${res.status}`);
+  }
+
+  // validacion del tamaño del calendario antes de procesar su contenido
   const declared = Number(res.headers.get("content-length") ?? 0);
-  if (declared > MAX_BYTES) throw new ConnectorError("El calendario es demasiado grande");
-  const body = await res.text();
-  if (body.length > MAX_BYTES) throw new ConnectorError("El calendario es demasiado grande");
 
+  if (declared > MAX_BYTES) {
+    throw new ConnectorError("El calendario es demasiado grande");
+  }
+
+  const body = await res.text();
+
+  if (body.length > MAX_BYTES) {
+    throw new ConnectorError("El calendario es demasiado grande");
+  }
+
+  // validacion del formato de la respuesta para comprobar que se haya recibido un calendario ical valido
   if (!body.includes("BEGIN:VCALENDAR")) {
-    // Típico cuando la URL es la de la página de Moodle y no la de exportación
     throw new ConnectorError(
       "El enlace no devolvió un calendario. Copia el enlace que aparece después de pulsar 'Obtener URL del calendario'.",
     );
   }
+
   return body;
 };
 
+// funcion para convertir un evento de moodle en una tarea externa y validar su titulo fecha descripcion y estado
 const toExternalTask = (event: VEvent, now: Date): ExternalTask | null => {
   const rawTitle = text(event.summary).trim();
+
+  // exclusion de eventos sin titulo de actividades canceladas y de eventos relacionados con aperturas
   if (!rawTitle || OPENS_SUFFIX.test(rawTitle)) return null;
   if (event.status === "CANCELLED") return null;
 
+  // conversion de la fecha de inicio del evento y deteccion de actividades de dia completo
   const start = event.start ? new Date(event.start) : null;
   const allDay = event.datetype === "date";
-  // Evento de día completo: node-ical lo crea a medianoche en la zona del servidor; se toma
-  // ese día calendario y se usa las 23:59 en la zona de la app como fecha límite
-  const dueAt =
-    start && allDay ? endOfDayInAppTimezone(start.getFullYear(), start.getMonth() + 1, start.getDate()) : start;
 
-  if (dueAt && dueAt.getTime() < now.getTime() - PAST_WINDOW_DAYS * 86_400_000) return null;
+  // conversion de eventos de dia completo a la hora final del dia en la zona horaria de la aplicacion
+  const dueAt =
+    start && allDay
+      ? endOfDayInAppTimezone(start.getFullYear(), start.getMonth() + 1, start.getDate())
+      : start;
+
+  // exclusion de actividades cuya fecha de entrega supera el periodo de antiguedad permitido
+  if (dueAt && dueAt.getTime() < now.getTime() - PAST_WINDOW_DAYS * 86_400_000) {
+    return null;
+  }
 
   const description = text(event.description).trim();
+
+  // conversion del evento de moodle a la estructura de tarea externa utilizada por la aplicacion
   return {
     externalId: event.uid,
     title: rawTitle.replace(DUE_SUFFIX, "").trim() || rawTitle,
     description: description ? description.slice(0, MAX_DESCRIPTION) : null,
-    // Moodle pone el nombre corto del curso en CATEGORIES
     courseName: event.categories?.[0]?.trim() || null,
     url: typeof event.url === "string" && event.url ? event.url : null,
     dueAt,
     allDay,
-    platformStatus: "unknown", // el iCal no informa si ya se entregó
+    platformStatus: "unknown",
   };
 };
 
-// Exportado para poder probar el parser sin red
+// funcion para interpretar el contenido de un calendario ical y convertir sus eventos validos en tareas externas
 export const parseMoodleIcs = (body: string, now = new Date()): ExternalTask[] => {
   const calendar = ical.sync.parseICS(body);
   const tasks: ExternalTask[] = [];
+
+  // recorrido de los componentes del calendario para identificar y procesar los eventos de tipo vevent
   for (const component of Object.values(calendar)) {
     if (!component || (component as { type?: string }).type !== "VEVENT") continue;
+
     const task = toExternalTask(component as VEvent, now);
-    if (task) tasks.push(task);
+
+    if (task) {
+      tasks.push(task);
+    }
   }
+
   return tasks;
 };
 
+// conector de moodle que implementa la descarga del calendario y la importacion de actividades como tareas de la aplicacion
 export const moodleIcalConnector: TaskConnector = {
   provider: "moodle",
   source: "MOODLE",
 
+  // funcion para obtener las tareas externas mediante el enlace privado del calendario de moodle
   async fetchTasks(ctx: ConnectorContext): Promise<ExternalTask[]> {
     const body = await download(normalizeIcalUrl(ctx.secret));
+
     return parseMoodleIcs(body);
   },
 };

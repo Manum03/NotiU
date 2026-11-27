@@ -23,6 +23,7 @@ import ProfileScreen from '../features/profile/screens/ProfileScreen';
 import AppearanceScreen from '../features/profile/screens/AppearanceScreen';
 import type { Subject } from '../features/subjects/types';
 import { useAuth } from '../features/auth/hooks/useAuth';
+import { useAppTheme } from '../core/theme/ThemeProvider';
 import { navigationRef } from './navigationRef';
 import {
   openFromNotification,
@@ -60,6 +61,7 @@ const AUTH_ROUTES: (keyof RootStackParamList)[] = ['Welcome', 'Login', 'Register
 export default function AppNavigator() {
   // SesiÃ³n de Firebase: decide la pantalla inicial y detecta cuando se cierra
   const { user, initializing } = useAuth();
+  const { colors } = useAppTheme();
 
   // Si la sesiÃ³n termina (logout o sesiÃ³n revocada) estando dentro de la app,
   // se vuelve a la bienvenida. El login sigue navegando como antes (onLoginSuccess).
@@ -96,8 +98,8 @@ export default function AppNavigator() {
 
   if (initializing) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#10060A', justifyContent: 'center' }}>
-        <ActivityIndicator color="#AA0330" />
+      <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
@@ -157,5 +159,6 @@ export default function AppNavigator() {
     </NavigationContainer>
   );
 }
+
 
 

@@ -1,8 +1,7 @@
 // Urgencia, agrupación por fecha y formato de las entregas.
-import { urgencyColors } from '../../../config/theme';
 import type { TaskDto } from '../../../models/task';
 
-export type Urgency = keyof typeof urgencyColors;
+export type Urgency = 'alta' | 'media' | 'baja' | 'sinFecha' | 'vencida';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -25,8 +24,6 @@ export const URGENCY_LABEL: Record<Urgency, string> = {
   vencida: 'Vencida',
 };
 
-export const urgencyColor = (task: Pick<TaskDto, 'dueAt' | 'isOverdue'>): string =>
-  urgencyColors[getUrgency(task)];
 
 // "YYYY-MM-DD" de una fecha en la zona horaria del celular
 const dayKey = (date: Date): string =>
@@ -114,3 +111,5 @@ export function formatRelative(iso: string, now = Date.now()): string {
   if (hours < 24) return `hace ${hours} h`;
   return new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
 }
+
+

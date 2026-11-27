@@ -1,3 +1,4 @@
+
 import { db } from "../config/firebase";
 import { SyncResultDto } from "../models/integration.dto";
 import { Integration, PROVIDER_LABEL, PROVIDER_NOTIFICATION_SOURCE, SyncStats } from "../models/integration.model";
@@ -13,53 +14,73 @@ import { reminderService } from "./reminder.service";
 import { settingsService } from "./settings.service";
 import { isActionable, taskDueAt, taskIdFor, taskService, taskToDoc, tasksCol } from "./task.service";
 
-// Motor de sincronización: descarga las tareas de una plataforma, las compara con lo
-// guardado y decide qué avisar.
-//   - Tarea nueva            -> notificación "Nueva tarea" (en la 1.ª sincronización, solo un resumen)
-//   - Cambió la fecha        -> notificación "Cambió la fecha"
-//   - Siempre                -> se (re)programan los recordatorios
-
+// servicio de sincronizacion de tareas externas para actualizar actividades y enviar notificaciones al usuario
 const integrationsCol = db.collection("integrations");
-const MAX_INDIVIDUAL_NOTIFICATIONS = 5; // si hay más tareas nuevas, se envía un resumen
+const MAX_INDIVIDUAL_NOTIFICATIONS = 5;
 const URGENT_WINDOW_MS = 48 * 3_600_000;
 
-// Evita que la misma integración se sincronice dos veces a la vez (job + botón "sincronizar")
+// evita que una integracion se sincronice dos veces al mismo tiempo
 const running = new Set<string>();
 
 type TaskEvent = { type: "new" | "dueChanged"; task: Task };
 
 const categoryFor = (task: Task, now: Date): NotificationCategory => {
   const dueAt = taskDueAt(task);
-  return dueAt && dueAt.getTime() - now.getTime() < URGENT_WINDOW_MS ? "URGENT" : "INFORMATIVE";
+  return dueAt && dueAt.getTime() - now.getTime() < URGENT_WINDOW_MS
+    ? "URGENT"
+    : "INFORMATIVE";
 };
 
 const dueText = (task: Task): string => {
   const dueAt = taskDueAt(task);
-  return dueAt ? `vence ${formatDue(dueAt, task.dueTime === null)}` : "sin fecha de entrega";
+  return dueAt
+    ? `vence ${formatDue(dueAt, task.dueTime === null)}`
+    : "sin fecha de entrega";
 };
 
-// Prioridad inicial de una tarea importada según cuánto falta (el usuario puede cambiarla)
+// asigna una prioridad inicial segun el tiempo que falta para la entrega
 const initialPriority = (dueAt: Date | null, now: Date): TaskPriority => {
   if (!dueAt) return "baja";
+
   const hours = (dueAt.getTime() - now.getTime()) / 3_600_000;
+
   return hours < 24 ? "alta" : hours < 72 ? "media" : "baja";
 };
 
-// Fecha de la plataforma -> dueDate/dueTime en hora de Colombia (sin hora si es de día completo)
-const toDueParts = (ext: ExternalTask): { dueDate: string | null; dueTime: string | null } => {
+// convierte la fecha externa al formato de fecha y hora de la aplicacion
+const toDueParts = (
+  ext: ExternalTask,
+): { dueDate: string | null; dueTime: string | null } => {
   if (!ext.dueAt) return { dueDate: null, dueTime: null };
+
   const { date, time } = toAppDateParts(ext.dueAt);
-  return { dueDate: date, dueTime: ext.allDay ? null : time };
+
+  return {
+    dueDate: date,
+    dueTime: ext.allDay ? null : time,
+  };
 };
 
-// Mezcla lo que llegó de la plataforma con lo guardado. La plataforma manda en título,
-// descripción, curso, enlace y fecha; el estudiante manda en estado, prioridad, materia y subtareas.
-const merge = (userId: string, integration: Integration, ext: ExternalTask, prev: Task | undefined, now: Date): Task => {
+// combina los datos externos con los cambios realizados por el estudiante
+const merge = (
+  userId: string,
+  integration: Integration,
+  ext: ExternalTask,
+  prev: Task | undefined,
+  now: Date,
+): Task => {
   const source = connectors[integration.provider].source;
   const { dueDate, dueTime } = toDueParts(ext);
-  // Si la plataforma reporta la entrega (Classroom), se marca como realizada una sola vez
-  const submittedNow = ext.platformStatus === "submitted" && prev?.platformStatus !== "submitted";
-  const status = submittedNow ? "realizada" : (prev?.status ?? "pendiente");
+
+  // marca como realizada una tarea cuando la plataforma confirma su entrega
+  const submittedNow =
+    ext.platformStatus === "submitted" &&
+    prev?.platformStatus !== "submitted";
+
+  const status = submittedNow
+    ? "realizada"
+    : (prev?.status ?? "pendiente");
+
   return {
     id: taskIdFor(source, ext.externalId),
     userId,
@@ -84,8 +105,10 @@ const merge = (userId: string, integration: Integration, ext: ExternalTask, prev
   };
 };
 
-const sameDue = (a: Task, b: Task): boolean => a.dueDate === b.dueDate && a.dueTime === b.dueTime;
+const sameDue = (a: Task, b: Task): boolean =>
+  a.dueDate === b.dueDate && a.dueTime === b.dueTime;
 
+// envia notificaciones segun los cambios encontrados durante la sincronizacion
 const notifyEvents = async (
   integration: Integration,
   events: TaskEvent[],
@@ -108,6 +131,7 @@ const notifyEvents = async (
       source,
       kind: "SYNC_SUMMARY",
     });
+
     return 1;
   }
 
@@ -122,10 +146,15 @@ const notifyEvents = async (
         .slice(0, 3)
         .map((e) => e.task.title)
         .join(" · "),
-      category: created.some((e) => categoryFor(e.task, now) === "URGENT") ? "URGENT" : "INFORMATIVE",
+      category: created.some(
+        (e) => categoryFor(e.task, now) === "URGENT",
+      )
+        ? "URGENT"
+        : "INFORMATIVE",
       source,
       kind: "SYNC_SUMMARY",
     });
+
     sent++;
   } else {
     for (const { task } of created) {
@@ -138,6 +167,7 @@ const notifyEvents = async (
         taskId: task.id,
         externalId: task.externalId,
       });
+
       sent++;
     }
   }
@@ -152,49 +182,86 @@ const notifyEvents = async (
       taskId: task.id,
       externalId: task.externalId,
     });
+
     sent++;
   }
+
   return sent;
 };
 
 export const syncService = {
-  // `prefetched` permite reutilizar las tareas ya descargadas al validar una conexión nueva
-  async syncIntegration(integration: Integration, prefetched?: ExternalTask[]): Promise<SyncResultDto> {
+  // sincroniza las tareas de una plataforma y registra los cambios encontrados
+  async syncIntegration(
+    integration: Integration,
+    prefetched?: ExternalTask[],
+  ): Promise<SyncResultDto> {
     const started = Date.now();
     const now = new Date();
     const ref = integrationsCol.doc(integration.id);
 
     if (running.has(integration.id)) {
-      return { provider: integration.provider, total: 0, created: 0, updated: 0, notified: 0, durationMs: 0 };
+      return {
+        provider: integration.provider,
+        total: 0,
+        created: 0,
+        updated: 0,
+        notified: 0,
+        durationMs: 0,
+      };
     }
+
     running.add(integration.id);
 
     try {
       const connector = connectors[integration.provider];
-      const external =
-        prefetched ?? (await connector.fetchTasks({ userId: integration.userId, secret: decrypt(integration.secret) }));
 
-      const existing = await taskService.listBySource(integration.userId, connector.source);
+      const external =
+        prefetched ??
+        (await connector.fetchTasks({
+          userId: integration.userId,
+          secret: decrypt(integration.secret),
+        }));
+
+      const existing = await taskService.listBySource(
+        integration.userId,
+        connector.source,
+      );
+
       const isFirstSync = integration.lastSuccessAt === null;
-      const offsets = (await settingsService.getSettings(integration.userId)).reminders.offsetsMinutes;
+      const offsets = (
+        await settingsService.getSettings(integration.userId)
+      ).reminders.offsetsMinutes;
 
       const events: TaskEvent[] = [];
       const toSave: Task[] = [];
       const seen = new Set<string>();
+
       let created = 0;
       let updated = 0;
 
       for (const ext of external) {
         const id = taskIdFor(connector.source, ext.externalId);
-        if (seen.has(id)) continue; // por si la plataforma repite un evento
+
+        // evita procesar dos veces una tarea repetida por la plataforma
+        if (seen.has(id)) continue;
+
         seen.add(id);
 
         const prev = existing.get(id);
-        const task = merge(integration.userId, integration, ext, prev, now);
+        const task = merge(
+          integration.userId,
+          integration,
+          ext,
+          prev,
+          now,
+        );
 
         if (!prev) {
           created++;
-          if (isActionable(task, now)) events.push({ type: "new", task });
+
+          if (isActionable(task, now)) {
+            events.push({ type: "new", task });
+          }
         } else {
           const changed =
             prev.title !== task.title ||
@@ -204,42 +271,97 @@ export const syncService = {
             prev.platformStatus !== task.platformStatus ||
             prev.status !== task.status ||
             !sameDue(prev, task);
-          if (!changed) continue; // nada que guardar ni reprogramar
+
+          // omite las tareas que no presentan cambios
+          if (!changed) continue;
+
           updated++;
-          if (!sameDue(prev, task) && isActionable(task, now)) events.push({ type: "dueChanged", task });
+
+          if (!sameDue(prev, task) && isActionable(task, now)) {
+            events.push({ type: "dueChanged", task });
+          }
         }
+
         toSave.push(task);
       }
 
+      // guarda las tareas por grupos para respetar el limite de firestore
       for (const group of chunk(toSave, 400)) {
         const batch = db.batch();
-        group.forEach((t) => batch.set(tasksCol(integration.userId).doc(t.id), taskToDoc(t)));
+
+        group.forEach((t) =>
+          batch.set(
+            tasksCol(integration.userId).doc(t.id),
+            taskToDoc(t),
+          ),
+        );
+
         await batch.commit();
       }
-      for (const task of toSave) await reminderService.scheduleForTask(task, offsets);
 
-      const importedPending = toSave.filter((t) => isActionable(t, now)).length;
-      const notified = await notifyEvents(integration, events, isFirstSync, importedPending, now);
+      // actualiza los recordatorios de las tareas guardadas
+      for (const task of toSave) {
+        await reminderService.scheduleForTask(task, offsets);
+      }
 
-      const stats: SyncStats = { total: seen.size, created, updated, notified };
-      await ref.set(
-        { status: "active", lastSyncAt: now, lastSuccessAt: now, lastError: null, lastStats: stats, updatedAt: now },
-        { merge: true },
+      const importedPending = toSave.filter(
+        (t) => isActionable(t, now),
+      ).length;
+
+      const notified = await notifyEvents(
+        integration,
+        events,
+        isFirstSync,
+        importedPending,
+        now,
       );
-      return { provider: integration.provider, ...stats, durationMs: Date.now() - started };
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Error desconocido";
+
+      const stats: SyncStats = {
+        total: seen.size,
+        created,
+        updated,
+        notified,
+      };
+
       await ref.set(
         {
-          status: err instanceof ReauthRequiredError ? "needs_reauth" : "error",
+          status: "active",
+          lastSyncAt: now,
+          lastSuccessAt: now,
+          lastError: null,
+          lastStats: stats,
+          updatedAt: now,
+        },
+        { merge: true },
+      );
+
+      return {
+        provider: integration.provider,
+        ...stats,
+        durationMs: Date.now() - started,
+      };
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Error desconocido";
+
+      await ref.set(
+        {
+          status:
+            err instanceof ReauthRequiredError
+              ? "needs_reauth"
+              : "error",
           lastSyncAt: now,
           lastError: message,
           updatedAt: now,
         },
         { merge: true },
       );
-      // Avisar una sola vez cuando hay que volver a conectar
-      if (err instanceof ReauthRequiredError && integration.status !== "needs_reauth") {
+
+      // avisa cuando una integracion necesita conectarse de nuevo
+      if (
+        err instanceof ReauthRequiredError &&
+        integration.status !== "needs_reauth"
+      ) {
         await notificationService.notifyUser(integration.userId, {
           title: `⚠️ Reconecta ${PROVIDER_LABEL[integration.provider]}`,
           body: message,
@@ -248,6 +370,7 @@ export const syncService = {
           kind: "SYSTEM",
         });
       }
+
       throw err;
     } finally {
       running.delete(integration.id);

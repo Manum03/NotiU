@@ -1,4 +1,4 @@
-﻿import React, { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   FlatList,
@@ -19,9 +19,6 @@ import type { ThemeColors } from '../../../core/theme/colorUtils';
 import BottomNavigation from '../../home/components/BottomNavigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'StudyMethods'>;
-
-
-
 const METHODS = [
   {
     id: 'pomodoro',
@@ -79,9 +76,10 @@ export default function StudyMethodsScreen({ navigation }: Props) {
 
   const COLORS = {
     background: colors.background,
-    card: isDarkTheme ? colors.surfaceDark : '#FCE5E8',
-    wine: isDarkTheme ? colors.primaryDark : '#F8DCE2',
+    card: colors.surface,
+    wine: colors.surfaceDark,
     brightWine: colors.primary,
+  primaryDark: colors.primaryDark,
     text: colors.text,
     muted: colors.muted,
     soft: colors.soft,
@@ -117,7 +115,7 @@ export default function StudyMethodsScreen({ navigation }: Props) {
 
             <View style={styles.intro}>
               <View style={styles.introIcon}>
-                <Lucide name="lightbulb" size={22} color={isDarkTheme ? COLORS.brightWine : "#800427"} />
+                <Lucide name="lightbulb" size={22} color={isDarkTheme ? COLORS.brightWine : COLORS.primaryDark} />
               </View>
 
               <View style={styles.introText}>
@@ -145,25 +143,14 @@ export default function StudyMethodsScreen({ navigation }: Props) {
             }
           >
             <LinearGradient
-              colors={isDarkTheme
-                ? [colors.surfaceDark, colors.surface, colors.surfaceDark]
-                : [
-                    ['#FFF0F2', '#FCE5E8', '#F8D1D9'],
-                    ['#FFF0EC', '#FBE3DC', '#F5D2C9'],
-                    ['#F9F0F5', '#F2E2EB', '#EBD2E0'],
-                    ['#F1EFFA', '#E8E4F4', '#DCD7EC'],
-                    ['#FCEEF1', '#F6DCE4', '#EFCBD8'],
-                    ['#F7EFF8', '#EDE0F0', '#E2D1E8'],
-                    ['#FFF1ED', '#F9E1D8', '#F1D0C5'],
-                    ['#F4EFF8', '#E9E1F1', '#DCD0E8'],
-                  ][index]}
+              colors={[colors.surface, colors.surfaceDark, colors.surface]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.cardGradient}
             >
               <View style={styles.imageContainer}>
                 <Text style={styles.methodNumber}>
-                  MÉTODO 0{index + 1}
+                  M�TODO 0{index + 1}
                 </Text>
                 <Image
                   source={method.image}
@@ -210,9 +197,10 @@ function createStyles(colors: ThemeColors) {
   const isDarkTheme = colors.background.toUpperCase() === '#10060A';
   const COLORS = {
     background: colors.background,
-    card: isDarkTheme ? colors.surfaceDark : '#FCE5E8',
-    wine: isDarkTheme ? colors.primaryDark : '#F8DCE2',
+    card: colors.surface,
+    wine: colors.surfaceDark,
     brightWine: colors.primary,
+  primaryDark: colors.primaryDark,
     text: colors.text,
     muted: colors.muted,
     soft: colors.soft,
@@ -274,9 +262,9 @@ function createStyles(colors: ThemeColors) {
     width: 43,
     height: 43,
     borderRadius: 14,
-    backgroundColor: isDarkTheme ? COLORS.wine : '#F3C1CF',
-    borderWidth: isDarkTheme ? 0 : 1,
-    borderColor: isDarkTheme ? 'transparent' : '#D98A9F',
+    backgroundColor: COLORS.wine,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 13,
@@ -389,6 +377,12 @@ function createStyles(colors: ThemeColors) {
   },
   });
 }
+
+
+
+
+
+
 
 
 
